@@ -1,0 +1,1583 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ROBLOX WEB - Khám Phá & Chơi Obby 3D</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b0d12;
+            color: #ffffff;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* Hiệu ứng kính mờ hiện đại (Glassmorphism) */
+        .glass {
+            background: rgba(22, 26, 35, 0.72);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .glass-card {
+            background: linear-gradient(145deg, rgba(30, 35, 48, 0.85), rgba(18, 21, 30, 0.92));
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .glass-card:hover {
+            transform: translateY(-6px);
+            border-color: rgba(0, 176, 111, 0.6);
+            box-shadow: 0 14px 30px -10px rgba(0, 176, 111, 0.35);
+        }
+
+        /* Nút Play màu xanh lá đặc trưng Roblox */
+        .btn-roblox-play {
+            background: linear-gradient(135deg, #00b06f 0%, #00d687 100%);
+            box-shadow: 0 6px 20px rgba(0, 176, 111, 0.4);
+            transition: all 0.2s ease;
+        }
+
+        .btn-roblox-play:hover {
+            transform: scale(1.03);
+            box-shadow: 0 8px 25px rgba(0, 214, 135, 0.6);
+            filter: brightness(1.05);
+        }
+
+        .btn-roblox-play:active {
+            transform: scale(0.97);
+        }
+
+        /* Canvas 3D toàn màn hình khi vào game */
+        #game-canvas-container canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            outline: none;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b0d12;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #272c3a;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3b4256;
+        }
+
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        .animate-float {
+            animation: floatSlow 3.5s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ==================== THANH ĐIỀU HƯỚNG (TOP NAVBAR) ==================== -->
+    <header id="main-navbar" class="fixed top-0 left-0 right-0 z-40 glass px-4 md:px-8 h-16 flex items-center justify-between">
+        <!-- Logo & Điều hướng trái -->
+        <div class="flex items-center gap-6">
+            <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('discover')">
+                <!-- Biểu tượng khối vuông nghiêng đặc trưng Roblox -->
+                <div class="w-9 h-9 bg-white rounded-lg flex items-center justify-center transform -rotate-12 shadow-lg">
+                    <div class="w-3.5 h-3.5 bg-[#0b0d12] rounded-xs"></div>
+                </div>
+                <span class="font-black text-xl tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white to-gray-400">
+                    ROBLOX<span class="text-[#00d687]">WEB</span>
+                </span>
+            </div>
+
+            <nav class="hidden md:flex items-center gap-1">
+                <button onclick="switchTab('discover')" id="nav-discover" class="px-4 py-2 rounded-xl text-sm font-semibold bg-white/10 text-white transition">
+                    <i class="fa-solid fa-compass mr-2 text-[#00d687]"></i>Khám Phá
+                </button>
+                <button onclick="switchTab('avatar')" id="nav-avatar" class="px-4 py-2 rounded-xl text-sm font-semibold text-gray-400 hover:text-white hover:bg-white/5 transition">
+                    <i class="fa-solid fa-user-astronaut mr-2 text-blue-400"></i>Nhân Vật (Avatar)
+                </button>
+            </nav>
+        </div>
+
+        <!-- Thanh tìm kiếm -->
+        <div class="hidden lg:flex items-center bg-[#151923] border border-white/10 rounded-full px-4 py-1.5 w-80 focus-within:border-[#00d687] transition">
+            <i class="fa-solid fa-magnifying-glass text-gray-400 text-sm mr-2.5"></i>
+            <input type="text" id="search-input" onkeyup="filterGames()" placeholder="Tìm kiếm trò chơi Obby, Parkour..." class="bg-transparent text-sm text-white placeholder-gray-500 focus:outline-none w-full">
+        </div>
+
+        <!-- Thông tin người chơi & Robux -->
+        <div class="flex items-center gap-3 md:gap-4">
+            <!-- Số dư Robux -->
+            <div class="flex items-center gap-2 bg-[#161b26] border border-amber-500/30 px-3.5 py-1.5 rounded-full shadow-inner" title="Số dư Robux của bạn">
+                <div class="w-5 h-5 rounded-full bg-gradient-to-tr from-amber-500 to-yellow-300 flex items-center justify-center text-[#0b0d12] font-black text-xs shadow">
+                    R$
+                </div>
+                <span id="lobby-robux" class="font-bold text-sm text-amber-300">1,250</span>
+            </div>
+
+            <!-- Âm thanh bật/tắt -->
+            <button onclick="toggleMute()" id="mute-btn" class="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-gray-300 transition" title="Bật/Tắt âm thanh">
+                <i class="fa-solid fa-volume-high"></i>
+            </button>
+
+            <!-- Hồ sơ Player -->
+            <div class="flex items-center gap-2.5 bg-white/5 pl-2 pr-3.5 py-1 rounded-full border border-white/10 cursor-pointer hover:bg-white/10 transition" onclick="switchTab('avatar')">
+                <div id="nav-avatar-badge" class="w-7 h-7 rounded-full bg-blue-500 flex items-center justify-center font-bold text-xs shadow">
+                    VN
+                </div>
+                <span class="text-sm font-semibold hidden sm:inline">Gamer_VN</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== SẢNH CHỜ (LOBBY UI) ==================== -->
+    <main id="lobby-view" class="flex-1 pt-20 pb-12 px-4 md:px-8 max-w-7xl mx-auto w-full transition-opacity duration-300">
+        
+        <!-- Tabs cho Mobile -->
+        <div class="flex md:hidden gap-2 mb-5">
+            <button onclick="switchTab('discover')" class="flex-1 py-2.5 rounded-xl bg-white/10 font-semibold text-sm text-center">
+                <i class="fa-solid fa-compass mr-1.5 text-[#00d687]"></i>Khám Phá
+            </button>
+            <button onclick="switchTab('avatar')" class="flex-1 py-2.5 rounded-xl bg-white/5 font-semibold text-sm text-center text-gray-300">
+                <i class="fa-solid fa-user-astronaut mr-1.5 text-blue-400"></i>Tùy Chỉnh Avatar
+            </button>
+        </div>
+
+        <!-- TAB 1: KHÁM PHÁ TRÒ CHƠI (DISCOVERY) -->
+        <div id="tab-discover" class="space-y-8">
+            <!-- Hero Banner Nổi Bật -->
+            <section class="relative rounded-3xl overflow-hidden glass border border-white/10 p-6 md:p-10 flex flex-col lg:flex-row items-center justify-between gap-8 shadow-2xl">
+                <!-- Background trang trí -->
+                <div class="absolute -top-24 -right-24 w-96 h-96 bg-[#00d687]/20 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="absolute -bottom-24 -left-24 w-80 h-80 bg-blue-600/20 rounded-full blur-3xl pointer-events-none"></div>
+
+                <div class="relative z-10 max-w-xl space-y-4">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#00d687]/15 border border-[#00d687]/30 text-[#00d687] text-xs font-bold uppercase tracking-wider">
+                        <span class="w-2 h-2 rounded-full bg-[#00d687] animate-ping"></span>
+                        Trải nghiệm 3D trực tiếp • Không cần cài đặt
+                    </div>
+                    <h1 class="text-3xl md:text-5xl font-black leading-tight">
+                        THÁP THỬ THÁCH <span class="text-transparent bg-clip-text bg-gradient-to-r from-[#00d687] to-cyan-400">MEGA OBBY 3D</span>
+                    </h1>
+                    <p class="text-gray-300 text-sm md:text-base leading-relaxed">
+                        Điều khiển nhân vật Roblox của bạn vượt qua 12 chướng ngại vật trên không, né tránh bẫy dung nham nóng chảy, thu thập Robux vàng và chinh phục đỉnh tháp!
+                    </p>
+                    <div class="flex flex-wrap items-center gap-4 pt-2">
+                        <button onclick="startGame(0)" class="btn-roblox-play px-8 py-3.5 rounded-2xl font-extrabold text-base text-[#051810] flex items-center gap-3 cursor-pointer">
+                            <i class="fa-solid fa-play text-lg"></i>
+                            CHƠI NGAY LẬP TỨC
+                        </button>
+                        <button onclick="switchTab('avatar')" class="px-6 py-3.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 font-bold text-sm flex items-center gap-2 transition cursor-pointer">
+                            <i class="fa-solid fa-shirt text-blue-400"></i>
+                            Đổi Trang Phục
+                        </button>
+                    </div>
+                    <!-- Thống kê nhanh -->
+                    <div class="flex items-center gap-6 pt-3 text-xs text-gray-400 font-medium">
+                        <span><i class="fa-solid fa-thumbs-up text-[#00d687] mr-1.5"></i>96% Đánh giá tích cực</span>
+                        <span><i class="fa-solid fa-users text-blue-400 mr-1.5"></i>14.8K Đang chơi</span>
+                        <span><i class="fa-solid fa-trophy text-amber-400 mr-1.5"></i>Kỷ lục: <strong id="best-time-display" class="text-white">--:--</strong></span>
+                    </div>
+                </div>
+
+                <!-- Khung xem trước Avatar 3D thu nhỏ ở Hero -->
+                <div class="relative z-10 w-full lg:w-80 h-64 rounded-2xl bg-[#0f131c]/90 border border-white/10 flex flex-col items-center justify-center overflow-hidden shadow-inner">
+                    <div id="hero-avatar-preview" class="w-full h-full"></div>
+                    <div class="absolute bottom-3 px-3 py-1 rounded-full glass text-xs font-semibold text-gray-200 pointer-events-none">
+                        <i class="fa-solid fa-arrows-rotate mr-1 text-[#00d687]"></i> Nhân vật của bạn sẵn sàng
+                    </div>
+                </div>
+            </section>
+
+            <!-- Danh sách Chế độ chơi / Mini-Games -->
+            <section class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-xl md:text-2xl font-extrabold">Đề Xuất Dành Cho Bạn</h2>
+                        <p class="text-xs md:text-sm text-gray-400">Chọn bản đồ Obby & Parkour yêu thích để bắt đầu thử thách</p>
+                    </div>
+                    <span class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-white/5 text-gray-300 border border-white/10">
+                        4 Trải nghiệm khả dụng
+                    </span>
+                </div>
+
+                <div id="games-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                    <!-- Card 1 -->
+                    <div class="game-card glass-card rounded-2xl overflow-hidden flex flex-col cursor-pointer group" data-title="mega obby tháp cầu vồng" onclick="startGame(0)">
+                        <div class="relative h-44 bg-gradient-to-br from-emerald-500 via-teal-600 to-cyan-700 p-4 flex items-center justify-center overflow-hidden">
+                            <div class="text-6xl transform group-hover:scale-110 transition duration-300 drop-shadow-lg">🌈</div>
+                            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-black/50 backdrop-blur-md text-[11px] font-bold text-[#00d687]">
+                                PHỔ BIẾN NHẤT
+                            </span>
+                            <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                                <div class="w-12 h-12 rounded-full bg-[#00d687] text-black flex items-center justify-center shadow-lg transform scale-75 group-hover:scale-100 transition">
+                                    <i class="fa-solid fa-play text-lg ml-0.5"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
+                            <div>
+                                <h3 class="font-bold text-base group-hover:text-[#00d687] transition">Mega Obby Cầu Vồng</h3>
+                                <p class="text-xs text-gray-400 mt-1 line-clamp-2">Vượt qua các bệ nhảy sắc màu trên bầu trời và né tránh khối dung nham đỏ.</p>
+                            </div>
+                            <div class="flex items-center justify-between text-xs text-gray-400 pt-2 border-t border-white/5">
+                                <span><i class="fa-solid fa-thumbs-up text-emerald-400 mr-1"></i>96%</span>
+                                <span><i class="fa-solid fa-user-group mr-1"></i>8.2K</span>
+                                <span class="text-emerald-400 font-semibold">Dễ - Trung bình</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card 2 -->
+                    <div class="game-card glass-card rounded-2xl overflow-hidden flex flex-col cursor-pointer group" data-title="thoát khỏi dung nham lava floor" onclick="startGame(1)">
+                        <div class="relative h-44 bg-gradient-to-br from-orange-600 via-red-600 to-rose-900 p-4 flex items-center justify-center overflow-hidden">
+                            <div class="text-6xl transform group-hover:scale-110 transition duration-300 drop-shadow-lg">🌋</div>
+                            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-black/50 backdrop-blur-md text-[11px] font-bold text-amber-400">
+                                THỬ THÁCH CAO
+                            </span>
+                            <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                                <div class="w-12 h-12 rounded-full bg-[#00d687] text-black flex items-center justify-center shadow-lg transform scale-75 group-hover:scale-100 transition">
+                                    <i class="fa-solid fa-play text-lg ml-0.5"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
+                            <div>
+                                <h3 class="font-bold text-base group-hover:text-[#00d687] transition">Sàn Dung Nham Rực Lửa</h3>
+                                <p class="text-xs text-gray-400 mt-1 line-clamp-2">Cẩn thận từng bước nhảy! Các bệ di chuyển liên tục trên biển dung nham.</p>
+                            </div>
+                            <div class="flex items-center justify-between text-xs text-gray-400 pt-2 border-t border-white/5">
+                                <span><i class="fa-solid fa-thumbs-up text-emerald-400 mr-1"></i>93%</span>
+                                <span><i class="fa-solid fa-user-group mr-1"></i>4.1K</span>
+                                <span class="text-orange-400 font-semibold">Khó</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card 3 -->
+                    <div class="game-card glass-card rounded-2xl overflow-hidden flex flex-col cursor-pointer group" data-title="thành phố neon cyberpunk parkour" onclick="startGame(2)">
+                        <div class="relative h-44 bg-gradient-to-br from-indigo-600 via-purple-700 to-fuchsia-800 p-4 flex items-center justify-center overflow-hidden">
+                            <div class="text-6xl transform group-hover:scale-110 transition duration-300 drop-shadow-lg">🌃</div>
+                            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-black/50 backdrop-blur-md text-[11px] font-bold text-cyan-300">
+                                MỚI RA MẮT
+                            </span>
+                            <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                                <div class="w-12 h-12 rounded-full bg-[#00d687] text-black flex items-center justify-center shadow-lg transform scale-75 group-hover:scale-100 transition">
+                                    <i class="fa-solid fa-play text-lg ml-0.5"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
+                            <div>
+                                <h3 class="font-bold text-base group-hover:text-[#00d687] transition">Cyber Neon Parkour</h3>
+                                <p class="text-xs text-gray-400 mt-1 line-clamp-2">Nhảy qua các tòa nhà chọc trời phát sáng trong đêm tương lai rực rỡ.</p>
+                            </div>
+                            <div class="flex items-center justify-between text-xs text-gray-400 pt-2 border-t border-white/5">
+                                <span><i class="fa-solid fa-thumbs-up text-emerald-400 mr-1"></i>98%</span>
+                                <span><i class="fa-solid fa-user-group mr-1"></i>6.5K</span>
+                                <span class="text-purple-400 font-semibold">Trung bình</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card 4 -->
+                    <div class="game-card glass-card rounded-2xl overflow-hidden flex flex-col cursor-pointer group" data-title="săn kho báu robux speedrun" onclick="startGame(3)">
+                        <div class="relative h-44 bg-gradient-to-br from-amber-500 via-yellow-600 to-orange-700 p-4 flex items-center justify-center overflow-hidden">
+                            <div class="text-6xl transform group-hover:scale-110 transition duration-300 drop-shadow-lg">👑</div>
+                            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-black/50 backdrop-blur-md text-[11px] font-bold text-yellow-300">
+                                X2 ROBUX
+                            </span>
+                            <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                                <div class="w-12 h-12 rounded-full bg-[#00d687] text-black flex items-center justify-center shadow-lg transform scale-75 group-hover:scale-100 transition">
+                                    <i class="fa-solid fa-play text-lg ml-0.5"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
+                            <div>
+                                <h3 class="font-bold text-base group-hover:text-[#00d687] transition">Đấu Trường Tốc Độ Vàng</h3>
+                                <p class="text-xs text-gray-400 mt-1 line-clamp-2">Đường đua tốc độ cao với nhiều đồng xu Robux thưởng giá trị lớn.</p>
+                            </div>
+                            <div class="flex items-center justify-between text-xs text-gray-400 pt-2 border-t border-white/5">
+                                <span><i class="fa-solid fa-thumbs-up text-emerald-400 mr-1"></i>95%</span>
+                                <span><i class="fa-solid fa-user-group mr-1"></i>3.9K</span>
+                                <span class="text-amber-300 font-semibold">Tốc độ</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- TAB 2: TÙY CHỈNH NHÂN VẬT (AVATAR CUSTOMIZER) -->
+        <div id="tab-avatar" class="hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Cột trái: Sân khấu 3D xoay nhân vật -->
+                <div class="lg:col-span-5 glass rounded-3xl p-6 flex flex-col items-center relative overflow-hidden border border-white/10">
+                    <div class="w-full flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-gray-400">Xem trước 3D (R6 Classic)</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-[#00d687]/15 text-[#00d687] text-xs font-bold">Đã lưu tự động</span>
+                    </div>
+                    
+                    <div id="customizer-canvas-wrapper" class="w-full h-80 md:h-96 rounded-2xl bg-gradient-to-b from-[#161b28] to-[#0c0f17] border border-white/5 relative cursor-grab active:cursor-grabbing">
+                        <!-- Canvas 3D của Avatar Editor sẽ gắn vào đây -->
+                    </div>
+
+                    <p class="text-xs text-gray-400 mt-3 text-center">
+                        <i class="fa-solid fa-computer-mouse mr-1 text-[#00d687]"></i> Kéo chuột trái để xoay góc nhìn 360° nhân vật của bạn
+                    </p>
+                </div>
+
+                <!-- Cột phải: Bảng chọn trang phục, màu sắc & phụ kiện -->
+                <div class="lg:col-span-7 glass rounded-3xl p-6 md:p-8 space-y-6 border border-white/10">
+                    <div>
+                        <h2 class="text-2xl font-black">Tùy Chỉnh Avatar Roblox</h2>
+                        <p class="text-sm text-gray-400">Thay đổi phong cách khối vuông đặc trưng trước khi bước vào thế giới 3D.</p>
+                    </div>
+
+                    <!-- Bộ trang phục nhanh (Presets) -->
+                    <div class="space-y-2.5">
+                        <label class="text-xs font-bold uppercase tracking-wider text-gray-400">Bộ Trang Phục Huyền Thoại</label>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            <button onclick="applyPreset('noob')" class="p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 flex flex-col items-center gap-1.5 transition cursor-pointer">
+                                <div class="flex gap-1">
+                                    <span class="w-4 h-4 rounded-sm bg-[#f5cd30]"></span>
+                                    <span class="w-4 h-4 rounded-sm bg-[#0d69ac]"></span>
+                                    <span class="w-4 h-4 rounded-sm bg-[#4b974b]"></span>
+                                </div>
+                                <span class="text-xs font-bold">Classic Noob</span>
+                            </button>
+                            <button onclick="applyPreset('bacon')" class="p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 flex flex-col items-center gap-1.5 transition cursor-pointer">
+                                <div class="flex gap-1">
+                                    <span class="w-4 h-4 rounded-sm bg-[#e29b6b]"></span>
+                                    <span class="w-4 h-4 rounded-sm bg-[#1b2a35]"></span>
+                                    <span class="w-4 h-4 rounded-sm bg-[#635f62]"></span>
+                                </div>
+                                <span class="text-xs font-bold">Bacon Hair</span>
+                            </button>
+                            <button onclick="applyPreset('cyber')" class="p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 flex flex-col items-center gap-1.5 transition cursor-pointer">
+                                <div class="flex gap-1">
+                                    <span class="w-4 h-4 rounded-sm bg-[#00f0ff]"></span>
+                                    <span class="w-4 h-4 rounded-sm bg-[#11131a]"></span>
+                                    <span class="w-4 h-4 rounded-sm bg-[#ff007f]"></span>
+                                </div>
+                                <span class="text-xs font-bold">Cyber Ninja</span>
+                            </button>
+                            <button onclick="applyPreset('gold')" class="p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 flex flex-col items-center gap-1.5 transition cursor-pointer">
+                                <div class="flex gap-1">
+                                    <span class="w-4 h-4 rounded-sm bg-[#ffd700]"></span>
+                                    <span class="w-4 h-4 rounded-sm bg-[#ffffff]"></span>
+                                    <span class="w-4 h-4 rounded-sm bg-[#f59e0b]"></span>
+                                </div>
+                                <span class="text-xs font-bold">Vua Robux</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tùy chỉnh màu từng bộ phận -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="p-4 rounded-2xl bg-white/5 border border-white/5 space-y-2">
+                            <span class="text-xs font-bold text-gray-300 block">Màu Đầu & Tay</span>
+                            <div class="flex flex-wrap gap-2" id="head-colors"></div>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-white/5 border border-white/5 space-y-2">
+                            <span class="text-xs font-bold text-gray-300 block">Màu Áo (Torso)</span>
+                            <div class="flex flex-wrap gap-2" id="torso-colors"></div>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-white/5 border border-white/5 space-y-2">
+                            <span class="text-xs font-bold text-gray-300 block">Màu Quần (Legs)</span>
+                            <div class="flex flex-wrap gap-2" id="legs-colors"></div>
+                        </div>
+                    </div>
+
+                    <!-- Phụ kiện đội đầu (Hats) -->
+                    <div class="space-y-2.5">
+                        <label class="text-xs font-bold uppercase tracking-wider text-gray-400">Phụ Kiện Đội Đầu (Hats)</label>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            <button onclick="setAccessory('none')" id="acc-none" class="acc-btn p-3 rounded-2xl bg-white/10 border border-[#00d687] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer">
+                                <i class="fa-solid fa-ban text-gray-400"></i> Không đội
+                            </button>
+                            <button onclick="setAccessory('cap')" id="acc-cap" class="acc-btn p-3 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer">
+                                <i class="fa-solid fa-hat-cowboy text-red-400"></i> Mũ Lưỡi Trai
+                            </button>
+                            <button onclick="setAccessory('crown')" id="acc-crown" class="acc-btn p-3 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer">
+                                <i class="fa-solid fa-crown text-amber-400"></i> Vương Miện Vàng
+                            </button>
+                            <button onclick="setAccessory('halo')" id="acc-halo" class="acc-btn p-3 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer">
+                                <i class="fa-solid fa-ring text-cyan-400"></i> Vòng Thiên Thần
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 flex justify-end">
+                        <button onclick="startGame(0)" class="btn-roblox-play px-7 py-3 rounded-2xl font-extrabold text-sm text-[#051810] flex items-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-play"></i> Vào Game Với Nhân Vật Này
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== MÀN HÌNH CHƠI GAME 3D (GAMEPLAY VIEW) ==================== -->
+    <div id="game-view" class="fixed inset-0 z-50 hidden bg-[#090d16]">
+        <!-- Canvas 3D Three.js -->
+        <div id="game-canvas-container" class="w-full h-full"></div>
+
+        <!-- HUD TRÊN CÙNG (TOP HUD) -->
+        <div class="fixed top-4 left-4 right-4 flex items-center justify-between pointer-events-none">
+            <!-- Nút Menu & Tên Map -->
+            <div class="flex items-center gap-3 pointer-events-auto">
+                <button onclick="exitToLobby()" class="glass hover:bg-red-500/20 hover:border-red-500/50 text-white px-4 py-2.5 rounded-2xl font-bold text-sm flex items-center gap-2 transition cursor-pointer shadow-lg">
+                    <i class="fa-solid fa-arrow-left text-red-400"></i>
+                    <span class="hidden sm:inline">Sảnh Chờ</span>
+                </button>
+                <div class="glass px-4 py-2 rounded-2xl flex items-center gap-2.5 shadow-lg">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#00d687] animate-pulse"></span>
+                    <span id="hud-map-name" class="font-extrabold text-sm">Mega Obby Cầu Vồng</span>
+                </div>
+            </div>
+
+            <!-- Bảng chỉ số giữa: Thời gian & Checkpoint -->
+            <div class="glass px-5 py-2 rounded-2xl flex items-center gap-6 shadow-lg">
+                <div class="text-center">
+                    <span class="text-[10px] uppercase tracking-wider text-gray-400 block font-bold">Thời Gian</span>
+                    <span id="hud-timer" class="font-mono font-black text-base md:text-lg text-white">00:00.0</span>
+                </div>
+                <div class="h-6 w-px bg-white/10"></div>
+                <div class="text-center">
+                    <span class="text-[10px] uppercase tracking-wider text-gray-400 block font-bold">Chặng (Stage)</span>
+                    <span id="hud-stage" class="font-black text-base md:text-lg text-[#00d687]">1 / 12</span>
+                </div>
+            </div>
+
+            <!-- Số xu thu thập & Đổi màu nhanh -->
+            <div class="flex items-center gap-2.5 pointer-events-auto">
+                <div class="glass px-4 py-2 rounded-2xl flex items-center gap-2 border border-amber-500/30 shadow-lg">
+                    <div class="w-5 h-5 rounded-full bg-amber-400 text-black font-black text-xs flex items-center justify-center">R$</div>
+                    <span id="hud-coins" class="font-black text-sm text-amber-300">0</span>
+                </div>
+                <button onclick="randomizeAvatarInGame()" class="glass hover:bg-white/15 p-2.5 rounded-2xl text-cyan-300 transition cursor-pointer shadow-lg" title="Đổi màu nhân vật ngẫu nhiên">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                </button>
+                <button onclick="respawnAtCheckpoint()" class="glass hover:bg-white/15 p-2.5 rounded-2xl text-amber-300 transition cursor-pointer shadow-lg" title="Hồi sinh tại Checkpoint (Phím R)">
+                    <i class="fa-solid fa-rotate-right"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- HƯỚNG DẪN ĐIỀU KHIỂN (Góc dưới trái - Desktop) -->
+        <div class="hidden md:flex fixed bottom-5 left-5 glass px-4 py-2.5 rounded-2xl items-center gap-4 text-xs text-gray-300 pointer-events-none">
+            <span><kbd class="px-2 py-0.5 bg-white/10 rounded font-bold text-white">W A S D</kbd> Di chuyển</span>
+            <span><kbd class="px-2 py-0.5 bg-white/10 rounded font-bold text-white">SPACE</kbd> Nhảy</span>
+            <span><kbd class="px-2 py-0.5 bg-white/10 rounded font-bold text-white">Chuột Trái/Phải</kbd> Xoay Camera</span>
+            <span><kbd class="px-2 py-0.5 bg-white/10 rounded font-bold text-white">R</kbd> Hồi sinh</span>
+        </div>
+
+        <!-- ĐIỀU KHIỂN CẢM ỨNG CHO MOBILE (Touch Controls) -->
+        <div class="md:hidden fixed bottom-6 left-5 right-5 flex items-end justify-between pointer-events-none">
+            <!-- D-Pad / Joystick ảo -->
+            <div class="grid grid-cols-3 gap-1.5 w-36 h-36 pointer-events-auto">
+                <div></div>
+                <button id="touch-up" class="glass active:bg-[#00d687]/40 rounded-xl flex items-center justify-center text-lg"><i class="fa-solid fa-chevron-up"></i></button>
+                <div></div>
+                <button id="touch-left" class="glass active:bg-[#00d687]/40 rounded-xl flex items-center justify-center text-lg"><i class="fa-solid fa-chevron-left"></i></button>
+                <div class="glass rounded-xl flex items-center justify-center text-xs text-gray-500"><i class="fa-solid fa-circle-dot"></i></div>
+                <button id="touch-right" class="glass active:bg-[#00d687]/40 rounded-xl flex items-center justify-center text-lg"><i class="fa-solid fa-chevron-right"></i></button>
+                <div></div>
+                <button id="touch-down" class="glass active:bg-[#00d687]/40 rounded-xl flex items-center justify-center text-lg"><i class="fa-solid fa-chevron-down"></i></button>
+                <div></div>
+            </div>
+
+            <!-- Nút Nhảy lớn -->
+            <button id="touch-jump" class="pointer-events-auto w-20 h-20 rounded-full bg-[#00d687]/80 active:bg-[#00d687] text-black font-black text-sm shadow-xl flex flex-col items-center justify-center border-2 border-white/30">
+                <i class="fa-solid fa-arrow-up text-xl"></i>
+                NHẢY
+            </button>
+        </div>
+
+        <!-- THÔNG BÁO CHECKPOINT / BẪY DUNG NHAM (Toast giữa màn hình) -->
+        <div id="game-toast" class="fixed top-20 left-1/2 -translate-x-1/2 px-5 py-2 rounded-full glass border border-[#00d687]/50 text-sm font-extrabold text-[#00d687] opacity-0 transition-opacity duration-300 pointer-events-none shadow-xl">
+            Đã lưu điểm hồi sinh (Checkpoint)!
+        </div>
+
+        <!-- MODAL CHIẾN THẮNG (VICTORY SCREEN) -->
+        <div id="victory-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+            <div class="glass-card max-w-md w-full rounded-3xl p-8 text-center space-y-5 border border-[#00d687]/40 shadow-2xl transform scale-100">
+                <div class="w-20 h-20 mx-auto rounded-full bg-gradient-to-tr from-amber-400 to-yellow-200 flex items-center justify-center text-4xl shadow-lg animate-bounce">
+                    🏆
+                </div>
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-widest text-[#00d687]">Hoàn Thành Xuất Sắc!</span>
+                    <h2 class="text-3xl font-black mt-1">CHIẾN THẮNG OBBY</h2>
+                </div>
+                <div class="grid grid-cols-2 gap-3 bg-black/30 p-4 rounded-2xl border border-white/5">
+                    <div>
+                        <span class="text-xs text-gray-400 block">Thời gian hoàn thành</span>
+                        <span id="victory-time" class="text-lg font-black text-white">00:34.2</span>
+                    </div>
+                    <div>
+                        <span class="text-xs text-gray-400 block">Robux nhận được</span>
+                        <span id="victory-reward" class="text-lg font-black text-amber-400">+150 R$</span>
+                    </div>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                    <button onclick="restartCurrentGame()" class="flex-1 py-3 rounded-2xl bg-white/10 hover:bg-white/15 font-bold text-sm transition cursor-pointer">
+                        <i class="fa-solid fa-rotate-right mr-1.5"></i>Chơi Lại
+                    </button>
+                    <button onclick="exitToLobby()" class="flex-1 btn-roblox-play py-3 rounded-2xl font-extrabold text-sm text-[#051810] cursor-pointer">
+                        Về Sảnh Chờ
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== LOGIC JAVASCRIPT & THREE.JS ==================== -->
+    <script>
+        // ==================== 1. HỆ THỐNG ÂM THANH TỔNG HỢP (WEB AUDIO API) ====================
+        class SoundEffects {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            playTone(freq, type, duration, vol = 0.12, slideTo = null) {
+                if (this.muted) return;
+                try {
+                    this.init();
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                    if (slideTo) {
+                        osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
+                    }
+                    gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + duration);
+                } catch (e) {}
+            }
+
+            jump() { this.playTone(260, 'sine', 0.18, 0.14, 520); }
+            coin() {
+                this.playTone(987.77, 'sine', 0.1, 0.12);
+                setTimeout(() => this.playTone(1318.51, 'sine', 0.2, 0.12), 70);
+            }
+            checkpoint() {
+                this.playTone(523.25, 'triangle', 0.12, 0.15);
+                setTimeout(() => this.playTone(659.25, 'triangle', 0.12, 0.15), 90);
+                setTimeout(() => this.playTone(783.99, 'triangle', 0.25, 0.15), 180);
+            }
+            oof() { // Âm thanh "Oof" kinh điển khi chạm dung nham
+                this.playTone(220, 'sawtooth', 0.25, 0.16, 95);
+            }
+            win() {
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((n, i) => {
+                    setTimeout(() => this.playTone(n, 'triangle', 0.28, 0.16), i * 110);
+                });
+            }
+            click() { this.playTone(600, 'sine', 0.06, 0.08); }
+        }
+        const sfx = new SoundEffects();
+
+        function toggleMute() {
+            sfx.muted = !sfx.muted;
+            const icon = document.querySelector('#mute-btn i');
+            icon.className = sfx.muted ? 'fa-solid fa-volume-xmark text-red-400' : 'fa-solid fa-volume-high';
+        }
+
+        // ==================== 2. TRẠNG THÁI NGƯỜI CHƠI & AVATAR ====================
+        const playerState = {
+            robux: 1250,
+            bestTime: null,
+            avatar: {
+                headColor: '#f5cd30',   // Vàng Noob cổ điển
+                torsoColor: '#0d69ac',  // Xanh dương
+                legsColor: '#4b974b',   // Xanh lá
+                accessory: 'cap'        // none, cap, crown, halo
+            }
+        };
+
+        const colorPalette = [
+            '#f5cd30', '#e29b6b', '#ffffff', '#1b2a35',
+            '#0d69ac', '#00b06f', '#e11d48', '#8b5cf6',
+            '#f97316', '#06b6d4', '#ffd700', '#64748b'
+        ];
+
+        // Hàm tạo mô hình nhân vật khối vuông Roblox R6 bằng Three.js
+        function createRobloxCharacter(config) {
+            const character = new THREE.Group();
+
+            const matHead = new THREE.MeshStandardMaterial({ color: config.headColor, roughness: 0.35 });
+            const matTorso = new THREE.MeshStandardMaterial({ color: config.torsoColor, roughness: 0.45 });
+            const matLegs = new THREE.MeshStandardMaterial({ color: config.legsColor, roughness: 0.5 });
+
+            // Chân trái & Chân phải
+            const legGeo = new THREE.BoxGeometry(0.46, 0.95, 0.46);
+            const leftLeg = new THREE.Mesh(legGeo, matLegs);
+            leftLeg.position.set(-0.25, 0.475, 0);
+            leftLeg.castShadow = true;
+
+            const rightLeg = new THREE.Mesh(legGeo, matLegs);
+            rightLeg.position.set(0.25, 0.475, 0);
+            rightLeg.castShadow = true;
+
+            // Thân (Torso)
+            const torsoGeo = new THREE.BoxGeometry(0.98, 1.0, 0.5);
+            const torso = new THREE.Mesh(torsoGeo, matTorso);
+            torso.position.set(0, 1.45, 0);
+            torso.castShadow = true;
+
+            // Tay trái & Tay phải (đặt pivot ở vai để vung tay mượt)
+            const armGeo = new THREE.BoxGeometry(0.44, 0.95, 0.44);
+            const leftArmPivot = new THREE.Group();
+            leftArmPivot.position.set(-0.74, 1.85, 0);
+            const leftArm = new THREE.Mesh(armGeo, matHead);
+            leftArm.position.set(0, -0.38, 0);
+            leftArm.castShadow = true;
+            leftArmPivot.add(leftArm);
+
+            const rightArmPivot = new THREE.Group();
+            rightArmPivot.position.set(0.74, 1.85, 0);
+            const rightArm = new THREE.Mesh(armGeo, matHead);
+            rightArm.position.set(0, -0.38, 0);
+            rightArm.castShadow = true;
+            rightArmPivot.add(rightArm);
+
+            // Đầu (Head)
+            const headGeo = new THREE.BoxGeometry(0.62, 0.62, 0.62);
+            const head = new THREE.Mesh(headGeo, matHead);
+            head.position.set(0, 2.3, 0);
+            head.castShadow = true;
+
+            // Khuôn mặt Roblox cổ điển (Mắt & Nụ cười)
+            const faceMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+            const eyeGeo = new THREE.BoxGeometry(0.08, 0.11, 0.04);
+            const leftEye = new THREE.Mesh(eyeGeo, faceMat);
+            leftEye.position.set(-0.13, 0.06, 0.31);
+            const rightEye = new THREE.Mesh(eyeGeo, faceMat);
+            rightEye.position.set(0.13, 0.06, 0.31);
+
+            const mouthGeo = new THREE.BoxGeometry(0.24, 0.05, 0.04);
+            const mouth = new THREE.Mesh(mouthGeo, faceMat);
+            mouth.position.set(0, -0.11, 0.31);
+            head.add(leftEye, rightEye, mouth);
+
+            // Phụ kiện đội đầu
+            const hatGroup = new THREE.Group();
+            hatGroup.position.set(0, 0.34, 0);
+            if (config.accessory === 'cap') {
+                const capTop = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.66, 0.22, 0.66),
+                    new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 })
+                );
+                const capVisor = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.64, 0.06, 0.35),
+                    new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 })
+                );
+                capVisor.position.set(0, -0.07, 0.38);
+                hatGroup.add(capTop, capVisor);
+            } else if (config.accessory === 'crown') {
+                const crownMat = new THREE.MeshStandardMaterial({ color: 0xffd700, metalness: 0.7, roughness: 0.2 });
+                const base = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.3, 0.25, 8), crownMat);
+                hatGroup.add(base);
+            } else if (config.accessory === 'halo') {
+                const haloMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+                const ring = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.045, 8, 24), haloMat);
+                ring.rotation.x = Math.PI / 2;
+                ring.position.y = 0.22;
+                hatGroup.add(ring);
+            }
+            head.add(hatGroup);
+
+            character.add(leftLeg, rightLeg, torso, leftArmPivot, rightArmPivot, head);
+            character.userData = { leftLeg, rightLeg, leftArmPivot, rightArmPivot, head, torso };
+            return character;
+        }
+
+        // ==================== 3. HỆ THỐNG XEM TRƯỚC AVATAR Ở LOBBY ====================
+        let previewScenes = [];
+
+        function initLobbyPreviews() {
+            setupPreviewRenderer('hero-avatar-preview', false);
+            setupPreviewRenderer('customizer-canvas-wrapper', true);
+            renderColorButtons();
+            updateAccessoryButtons();
+        }
+
+        function setupPreviewRenderer(containerId, interactive) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
+            camera.position.set(0, 1.8, 4.3);
+            camera.lookAt(0, 1.35, 0);
+
+            const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.innerHTML = '';
+            container.appendChild(renderer.domElement);
+
+            // Ánh sáng
+            const ambient = new THREE.AmbientLight(0xffffff, 0.75);
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+            dirLight.position.set(3, 6, 4);
+            scene.add(ambient, dirLight);
+
+            // Đế đứng phát sáng
+            const pedestal = new THREE.Mesh(
+                new THREE.CylinderGeometry(1.1, 1.25, 0.15, 24),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.3 })
+            );
+            pedestal.position.y = -0.08;
+            scene.add(pedestal);
+
+            let charMesh = createRobloxCharacter(playerState.avatar);
+            scene.add(charMesh);
+
+            let isDragging = false;
+            let prevX = 0;
+            let targetRotY = 0.35;
+
+            if (interactive) {
+                renderer.domElement.addEventListener('mousedown', (e) => { isDragging = true; prevX = e.clientX; });
+                window.addEventListener('mouseup', () => { isDragging = false; });
+                window.addEventListener('mousemove', (e) => {
+                    if (!isDragging) return;
+                    targetRotY += (e.clientX - prevX) * 0.012;
+                    prevX = e.clientX;
+                });
+                renderer.domElement.addEventListener('touchstart', (e) => { isDragging = true; prevX = e.touches[0].clientX; });
+                renderer.domElement.addEventListener('touchend', () => { isDragging = false; });
+                renderer.domElement.addEventListener('touchmove', (e) => {
+                    if (!isDragging) return;
+                    targetRotY += (e.touches[0].clientX - prevX) * 0.015;
+                    prevX = e.touches[0].clientX;
+                });
+            }
+
+            const entry = {
+                container, scene, camera, renderer,
+                getChar: () => charMesh,
+                rebuildChar: () => {
+                    const oldRot = charMesh.rotation.y;
+                    scene.remove(charMesh);
+                    charMesh = createRobloxCharacter(playerState.avatar);
+                    charMesh.rotation.y = oldRot;
+                    scene.add(charMesh);
+                },
+                update: (t) => {
+                    if (!interactive) {
+                        charMesh.rotation.y = Math.sin(t * 0.8) * 0.45;
+                    } else {
+                        charMesh.rotation.y += (targetRotY - charMesh.rotation.y) * 0.15;
+                    }
+                    // Thở nhẹ
+                    charMesh.position.y = Math.sin(t * 2.5) * 0.03;
+                    renderer.render(scene, camera);
+                }
+            };
+            previewScenes.push(entry);
+        }
+
+        function refreshAllPreviews() {
+            previewScenes.forEach(p => p.rebuildChar());
+            document.getElementById('nav-avatar-badge').style.backgroundColor = playerState.avatar.torsoColor;
+        }
+
+        function renderColorButtons() {
+            const parts = [
+                { id: 'head-colors', key: 'headColor' },
+                { id: 'torso-colors', key: 'torsoColor' },
+                { id: 'legs-colors', key: 'legsColor' }
+            ];
+            parts.forEach(part => {
+                const el = document.getElementById(part.id);
+                el.innerHTML = '';
+                colorPalette.forEach(hex => {
+                    const btn = document.createElement('button');
+                    btn.className = 'w-7 h-7 rounded-lg border-2 transition transform hover:scale-110 cursor-pointer ' +
+                        (playerState.avatar[part.key] === hex ? 'border-white scale-110 shadow' : 'border-transparent');
+                    btn.style.backgroundColor = hex;
+                    btn.onclick = () => {
+                        sfx.click();
+                        playerState.avatar[part.key] = hex;
+                        renderColorButtons();
+                        refreshAllPreviews();
+                    };
+                    el.appendChild(btn);
+                });
+            });
+        }
+
+        function setAccessory(acc) {
+            sfx.click();
+            playerState.avatar.accessory = acc;
+            updateAccessoryButtons();
+            refreshAllPreviews();
+        }
+
+        function updateAccessoryButtons() {
+            ['none', 'cap', 'crown', 'halo'].forEach(id => {
+                const btn = document.getElementById('acc-' + id);
+                if (!btn) return;
+                if (playerState.avatar.accessory === id) {
+                    btn.className = 'acc-btn p-3 rounded-2xl bg-white/15 border border-[#00d687] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer text-white';
+                } else {
+                    btn.className = 'acc-btn p-3 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer text-gray-300';
+                }
+            });
+        }
+
+        function applyPreset(preset) {
+            sfx.click();
+            if (preset === 'noob') {
+                playerState.avatar = { headColor: '#f5cd30', torsoColor: '#0d69ac', legsColor: '#4b974b', accessory: 'none' };
+            } else if (preset === 'bacon') {
+                playerState.avatar = { headColor: '#e29b6b', torsoColor: '#1b2a35', legsColor: '#635f62', accessory: 'cap' };
+            } else if (preset === 'cyber') {
+                playerState.avatar = { headColor: '#00f0ff', torsoColor: '#11131a', legsColor: '#ff007f', accessory: 'halo' };
+            } else if (preset === 'gold') {
+                playerState.avatar = { headColor: '#ffd700', torsoColor: '#ffffff', legsColor: '#f59e0b', accessory: 'crown' };
+            }
+            renderColorButtons();
+            updateAccessoryButtons();
+            refreshAllPreviews();
+        }
+
+        // Chuyển Tab ở Sảnh chờ
+        function switchTab(tab) {
+            sfx.click();
+            const discoverEl = document.getElementById('tab-discover');
+            const avatarEl = document.getElementById('tab-avatar');
+            const navDiscover = document.getElementById('nav-discover');
+            const navAvatar = document.getElementById('nav-avatar');
+
+            if (tab === 'discover') {
+                discoverEl.classList.remove('hidden');
+                avatarEl.classList.add('hidden');
+                navDiscover.className = 'px-4 py-2 rounded-xl text-sm font-semibold bg-white/10 text-white transition';
+                navAvatar.className = 'px-4 py-2 rounded-xl text-sm font-semibold text-gray-400 hover:text-white hover:bg-white/5 transition';
+            } else {
+                discoverEl.classList.add('hidden');
+                avatarEl.classList.remove('hidden');
+                navAvatar.className = 'px-4 py-2 rounded-xl text-sm font-semibold bg-white/10 text-white transition';
+                navDiscover.className = 'px-4 py-2 rounded-xl text-sm font-semibold text-gray-400 hover:text-white hover:bg-white/5 transition';
+                // Resize preview canvas khi tab hiện lên
+                setTimeout(() => handleResize(), 50);
+            }
+        }
+
+        function filterGames() {
+            const q = document.getElementById('search-input').value.toLowerCase();
+            document.querySelectorAll('.game-card').forEach(card => {
+                const title = card.getAttribute('data-title');
+                card.style.display = title.includes(q) ? 'flex' : 'none';
+            });
+        }
+
+        // ==================== 4. TRÒ CHƠI 3D MEGA OBBY (THREE.JS ENGINE) ====================
+        let gameActive = false;
+        let currentMapIndex = 0;
+        let gameScene, gameCamera, gameRenderer;
+        let playerMesh, playerPos, playerVel, onGround = false;
+        let spawnPoint = new THREE.Vector3(0, 2, 0);
+        let currentStage = 1;
+        let totalStages = 12;
+        let sessionCoins = 0;
+        let gameStartTime = 0;
+        let isVictory = false;
+
+        // Danh sách đối tượng trong màn chơi
+        let platforms = [];
+        let killBricks = [];
+        let coins = [];
+        let checkpoints = [];
+        let finishPad = null;
+
+        // Điều khiển phím & Camera
+        const keys = { w: false, a: false, s: false, d: false, space: false };
+        let camYaw = Math.PI; // Nhìn về phía trước (-Z)
+        let camPitch = 0.35;
+        let isMouseDown = false;
+        let lastMouseX = 0, lastMouseY = 0;
+
+        const mapConfigs = [
+            { name: "Mega Obby Cầu Vồng", skyTop: 0x38bdf8, skyFog: 0x7dd3fc, accent: 0x00d687, speedMult: 1.0 },
+            { name: "Sàn Dung Nham Rực Lửa", skyTop: 0x450a0a, skyFog: 0x7f1d1d, accent: 0xf97316, speedMult: 1.35 },
+            { name: "Cyber Neon Parkour", skyTop: 0x090d16, skyFog: 0x1e1b4b, accent: 0x00f0ff, speedMult: 1.15 },
+            { name: "Đấu Trường Tốc Độ Vàng", skyTop: 0x451a03, skyFog: 0x78350f, accent: 0xfbbf24, speedMult: 1.45 }
+        ];
+
+        function startGame(mapIndex = 0) {
+            sfx.init();
+            sfx.click();
+            currentMapIndex = mapIndex;
+            const cfg = mapConfigs[mapIndex];
+
+            document.getElementById('lobby-view').classList.add('hidden');
+            document.getElementById('main-navbar').classList.add('hidden');
+            document.getElementById('game-view').classList.remove('hidden');
+            document.getElementById('victory-modal').classList.add('hidden');
+            document.getElementById('hud-map-name').textContent = cfg.name;
+
+            initGame3D(cfg);
+            gameActive = true;
+            isVictory = false;
+            sessionCoins = 0;
+            currentStage = 1;
+            gameStartTime = performance.now();
+            updateHUD();
+        }
+
+        function exitToLobby() {
+            sfx.click();
+            gameActive = false;
+            document.getElementById('game-view').classList.add('hidden');
+            document.getElementById('victory-modal').classList.add('hidden');
+            document.getElementById('lobby-view').classList.remove('hidden');
+            document.getElementById('main-navbar').classList.remove('hidden');
+            handleResize();
+        }
+
+        function restartCurrentGame() {
+            startGame(currentMapIndex);
+        }
+
+        function initGame3D(cfg) {
+            const container = document.getElementById('game-canvas-container');
+            container.innerHTML = '';
+
+            gameScene = new THREE.Scene();
+            gameScene.background = new THREE.Color(cfg.skyTop);
+            gameScene.fog = new THREE.FogExp2(cfg.skyFog, 0.011);
+
+            gameCamera = new THREE.PerspectiveCamera(60, container.clientWidth / container.clientHeight, 0.1, 300);
+
+            gameRenderer = new THREE.WebGLRenderer({ antialias: true });
+            gameRenderer.setSize(container.clientWidth, container.clientHeight);
+            gameRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            gameRenderer.shadowMap.enabled = true;
+            gameRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(gameRenderer.domElement);
+
+            // Ánh sáng thế giới Roblox
+            const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 0.75);
+            gameScene.add(hemiLight);
+
+            const sunLight = new THREE.DirectionalLight(0xffffff, 0.95);
+            sunLight.position.set(25, 50, 20);
+            sunLight.castShadow = true;
+            sunLight.shadow.mapSize.width = 2048;
+            sunLight.shadow.mapSize.height = 2048;
+            sunLight.shadow.camera.near = 1;
+            sunLight.shadow.camera.far = 180;
+            const d = 55;
+            sunLight.shadow.camera.left = -d;
+            sunLight.shadow.camera.right = d;
+            sunLight.shadow.camera.top = d;
+            sunLight.shadow.camera.bottom = -d;
+            gameScene.add(sunLight);
+
+            // Xây dựng màn chơi Obby
+            buildObbyLevel(cfg);
+
+            // Tạo nhân vật người chơi
+            playerMesh = createRobloxCharacter(playerState.avatar);
+            spawnPoint = new THREE.Vector3(0, 1.5, 0);
+            playerPos = spawnPoint.clone();
+            playerVel = new THREE.Vector3(0, 0, 0);
+            playerMesh.position.copy(playerPos);
+            gameScene.add(playerMesh);
+
+            camYaw = Math.PI;
+            camPitch = 0.35;
+
+            // Xoay camera bằng chuột
+            const dom = gameRenderer.domElement;
+            dom.addEventListener('mousedown', (e) => {
+                isMouseDown = true;
+                lastMouseX = e.clientX;
+                lastMouseY = e.clientY;
+            });
+            window.addEventListener('mouseup', () => { isMouseDown = false; });
+            window.addEventListener('mousemove', (e) => {
+                if (!isMouseDown || !gameActive) return;
+                const dx = e.clientX - lastMouseX;
+                const dy = e.clientY - lastMouseY;
+                camYaw -= dx * 0.0065;
+                camPitch = Math.max(0.08, Math.min(1.25, camPitch + dy * 0.005));
+                lastMouseX = e.clientX;
+                lastMouseY = e.clientY;
+            });
+
+            // Hỗ trợ vuốt xoay camera trên màn hình cảm ứng
+            dom.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    isMouseDown = true;
+                    lastMouseX = e.touches[0].clientX;
+                    lastMouseY = e.touches[0].clientY;
+                }
+            });
+            dom.addEventListener('touchend', () => { isMouseDown = false; });
+            dom.addEventListener('touchmove', (e) => {
+                if (!isMouseDown || !gameActive || e.touches.length !== 1) return;
+                const dx = e.touches[0].clientX - lastMouseX;
+                const dy = e.touches[0].clientY - lastMouseY;
+                camYaw -= dx * 0.008;
+                camPitch = Math.max(0.08, Math.min(1.25, camPitch + dy * 0.006));
+                lastMouseX = e.touches[0].clientX;
+                lastMouseY = e.touches[0].clientY;
+            });
+        }
+
+        // Hàm tạo khối hộp (Part kiểu Roblox)
+        function addPlatform(x, y, z, w, h, d, color, moveAxis = null, moveRange = 0, moveSpeed = 1) {
+            const geo = new THREE.BoxGeometry(w, h, d);
+            const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.4, metalness: 0.1 });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.set(x, y, z);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            gameScene.add(mesh);
+
+            const plat = {
+                mesh, w, h, d,
+                basePos: new THREE.Vector3(x, y, z),
+                moveAxis, moveRange, moveSpeed,
+                deltaMove: new THREE.Vector3(0, 0, 0)
+            };
+            platforms.push(plat);
+            return plat;
+        }
+
+        // Khối dung nham (Kill Brick màu đỏ neon phát sáng)
+        function addKillBrick(x, y, z, w, h, d) {
+            const geo = new THREE.BoxGeometry(w, h, d);
+            const mat = new THREE.MeshStandardMaterial({
+                color: 0xff1e42,
+                emissive: 0xdc2626,
+                emissiveIntensity: 0.65,
+                roughness: 0.2
+            });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.set(x, y, z);
+            gameScene.add(mesh);
+            killBricks.push({ mesh, w, h, d });
+        }
+
+        // Đồng xu Robux xoay tròn
+        function addCoin(x, y, z) {
+            const geo = new THREE.CylinderGeometry(0.45, 0.45, 0.14, 16);
+            geo.rotateX(Math.PI / 2);
+            const mat = new THREE.MeshStandardMaterial({
+                color: 0xffd700,
+                emissive: 0xd97706,
+                emissiveIntensity: 0.35,
+                metalness: 0.8,
+                roughness: 0.2
+            });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.set(x, y, z);
+            mesh.castShadow = true;
+            gameScene.add(mesh);
+            coins.push({ mesh, collected: false, baseY: y });
+        }
+
+        // Bệ lưu điểm hồi sinh (Checkpoint)
+        function addCheckpoint(x, y, z, stageNum) {
+            const geo = new THREE.BoxGeometry(4.2, 0.4, 4.2);
+            const mat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.3 });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.set(x, y, z);
+            mesh.receiveShadow = true;
+            gameScene.add(mesh);
+            checkpoints.push({ mesh, stageNum, activated: stageNum === 1 });
+        }
+
+        function buildObbyLevel(cfg) {
+            platforms = [];
+            killBricks = [];
+            coins = [];
+            checkpoints = [];
+            finishPad = null;
+
+            const rainbowColors = [0xef4444, 0xf97316, 0xfacc15, 0x22c55e, 0x06b6d4, 0x3b82f6, 0xa855f7, 0xec4899];
+            const spd = cfg.speedMult;
+
+            // Sàn xuất phát (Stage 1)
+            addPlatform(0, 0, 0, 7, 1, 7, 0x1e293b);
+            addCheckpoint(0, 0.55, 0, 1);
+
+            // Chặng 2: Cầu thang bậc nhảy sắc màu
+            addPlatform(0, 0.6, -6.5, 3.5, 0.8, 3.5, rainbowColors[0]);
+            addCoin(0, 1.8, -6.5);
+            addPlatform(0, 1.3, -12, 3.5, 0.8, 3.5, rainbowColors[1]);
+            addCoin(0, 2.5, -12);
+            addPlatform(0, 2.0, -17.5, 3.5, 0.8, 3.5, rainbowColors[2]);
+            addCoin(0, 3.2, -17.5);
+
+            // Checkpoint 2
+            addPlatform(0, 2.0, -24, 6, 1, 6, 0x1e293b);
+            addCheckpoint(0, 2.55, -24, 2);
+
+            // Chặng 3-4: Đường băng có bẫy dung nham (Kill Bricks)
+            addPlatform(0, 2.0, -35, 5, 0.8, 13, 0x334155);
+            addKillBrick(0, 2.55, -32, 4.8, 0.4, 0.8);
+            addCoin(0, 3.6, -35);
+            addKillBrick(0, 2.55, -38, 4.8, 0.4, 0.8);
+
+            // Checkpoint 4
+            addPlatform(0, 2.0, -46, 6, 1, 6, 0x1e293b);
+            addCheckpoint(0, 2.55, -46, 4);
+
+            // Chặng 5-6: Bệ di chuyển ngang qua vực thẳm
+            addPlatform(0, 2.2, -54, 3.6, 0.8, 3.6, rainbowColors[3], 'x', 4.5, 1.4 * spd);
+            addCoin(0, 3.4, -54);
+            addPlatform(0, 2.5, -62, 3.6, 0.8, 3.6, rainbowColors[4], 'x', -4.5, 1.6 * spd);
+            addCoin(0, 3.7, -62);
+
+            // Checkpoint 6
+            addPlatform(0, 2.5, -70, 6, 1, 6, 0x1e293b);
+            addCheckpoint(0, 3.05, -70, 6);
+
+            // Chặng 7-8: Nhảy ziczac trên không
+            addPlatform(-3.5, 3.0, -77, 3.0, 0.8, 3.0, rainbowColors[5]);
+            addCoin(-3.5, 4.2, -77);
+            addPlatform(3.5, 3.5, -83.5, 3.0, 0.8, 3.0, rainbowColors[6]);
+            addCoin(3.5, 4.7, -83.5);
+            addPlatform(-3.5, 4.0, -90, 3.0, 0.8, 3.0, rainbowColors[7]);
+            addCoin(-3.5, 5.2, -90);
+
+            // Checkpoint 8
+            addPlatform(0, 4.0, -97.5, 6, 1, 6, 0x1e293b);
+            addCheckpoint(0, 4.55, -97.5, 8);
+
+            // Chặng 9-10: Bệ thang máy lên xuống & bẫy kép
+            addPlatform(0, 4.5, -106, 3.8, 0.8, 3.8, 0x06b6d4, 'y', 2.2, 1.5 * spd);
+            addCoin(0, 6.2, -106);
+            addPlatform(0, 6.0, -115, 5.5, 0.8, 10, 0x334155);
+            addKillBrick(-1.3, 6.55, -115, 2.4, 0.4, 1.0);
+            addKillBrick(1.3, 6.55, -115, 2.4, 0.4, 1.0);
+            addCoin(0, 7.6, -115);
+
+            // Checkpoint 10
+            addPlatform(0, 6.0, -125, 6, 1, 6, 0x1e293b);
+            addCheckpoint(0, 6.55, -125, 10);
+
+            // Chặng 11-12: Cầu kính hẹp cuối cùng về đích
+            addPlatform(0, 6.4, -133, 2.2, 0.7, 7, 0x38bdf8);
+            addCoin(0, 7.6, -131.5);
+            addCoin(0, 7.6, -134.5);
+
+            addPlatform(0, 7.0, -142, 3.2, 0.8, 3.2, 0xfacc15, 'x', 3.5, 1.8 * spd);
+
+            // ĐÀI CHIẾN THẮNG (FINISH STAGE 12)
+            addPlatform(0, 7.2, -152, 9, 1.2, 9, 0x0f172a);
+            addCheckpoint(0, 7.85, -150, 12);
+
+            // Cổng vòm chiến thắng bằng vàng
+            const finishMat = new THREE.MeshStandardMaterial({
+                color: 0xffd700,
+                emissive: 0xf59e0b,
+                emissiveIntensity: 0.4,
+                metalness: 0.7,
+                roughness: 0.2
+            });
+            const fPad = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.8, 0.3, 24), finishMat);
+            fPad.position.set(0, 7.95, -153.5);
+            gameScene.add(fPad);
+            finishPad = fPad;
+
+            // Đám mây trang trí xung quanh bầu trời
+            const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, transparent: true, opacity: 0.85 });
+            for (let i = 0; i < 18; i++) {
+                const cloud = new THREE.Mesh(new THREE.BoxGeometry(6 + Math.random() * 8, 1.5, 4 + Math.random() * 5), cloudMat);
+                cloud.position.set(
+                    (Math.random() - 0.5) * 90,
+                    -4 + Math.random() * 18,
+                    -Math.random() * 165
+                );
+                gameScene.add(cloud);
+            }
+        }
+
+        function showGameToast(msg, isDanger = false) {
+            const toast = document.getElementById('game-toast');
+            toast.textContent = msg;
+            toast.style.color = isDanger ? '#f87171' : '#00d687';
+            toast.style.borderColor = isDanger ? 'rgba(248, 113, 113, 0.5)' : 'rgba(0, 214, 135, 0.5)';
+            toast.style.opacity = '1';
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => { toast.style.opacity = '0'; }, 1800);
+        }
+
+        function respawnAtCheckpoint() {
+            sfx.oof();
+            playerPos.copy(spawnPoint);
+            playerVel.set(0, 0, 0);
+            showGameToast('Đã hồi sinh tại Checkpoint!', true);
+        }
+
+        function randomizeAvatarInGame() {
+            sfx.click();
+            const pick = () => colorPalette[Math.floor(Math.random() * colorPalette.length)];
+            playerState.avatar.headColor = pick();
+            playerState.avatar.torsoColor = pick();
+            playerState.avatar.legsColor = pick();
+
+            const rot = playerMesh.rotation.y;
+            gameScene.remove(playerMesh);
+            playerMesh = createRobloxCharacter(playerState.avatar);
+            playerMesh.position.copy(playerPos);
+            playerMesh.rotation.y = rot;
+            gameScene.add(playerMesh);
+            refreshAllPreviews();
+            showGameToast('Đã đổi màu Avatar mới!');
+        }
+
+        function updateHUD() {
+            document.getElementById('hud-coins').textContent = sessionCoins;
+            document.getElementById('hud-stage').textContent = `${currentStage} / ${totalStages}`;
+            document.getElementById('lobby-robux').textContent = playerState.robux.toLocaleString();
+        }
+
+        function triggerVictory() {
+            if (isVictory) return;
+            isVictory = true;
+            sfx.win();
+
+            const elapsed = (performance.now() - gameStartTime) / 1000;
+            const formatted = formatTime(elapsed);
+            const reward = 100 + sessionCoins * 10;
+            playerState.robux += reward;
+
+            if (!playerState.bestTime || elapsed < playerState.bestTime) {
+                playerState.bestTime = elapsed;
+                document.getElementById('best-time-display').textContent = formatted;
+            }
+
+            updateHUD();
+            document.getElementById('victory-time').textContent = formatted;
+            document.getElementById('victory-reward').textContent = `+${reward} R$`;
+            document.getElementById('victory-modal').classList.remove('hidden');
+        }
+
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60).toString().padStart(2, '0');
+            const s = (sec % 60).toFixed(1).padStart(4, '0');
+            return `${m}:${s}`;
+        }
+
+        // Vòng lặp vật lý và điều khiển nhân vật 3D
+        function updateGamePhysics(dt, elapsedSec) {
+            if (!gameActive || isVictory) return;
+
+            // Cập nhật đồng hồ
+            const runTime = (performance.now() - gameStartTime) / 1000;
+            document.getElementById('hud-timer').textContent = formatTime(runTime);
+
+            // 1. Cập nhật các bệ di chuyển
+            platforms.forEach(p => {
+                p.deltaMove.set(0, 0, 0);
+                if (p.moveAxis) {
+                    const prev = p.mesh.position[p.moveAxis];
+                    const next = p.basePos[p.moveAxis] + Math.sin(elapsedSec * p.moveSpeed) * p.moveRange;
+                    p.mesh.position[p.moveAxis] = next;
+                    p.deltaMove[p.moveAxis] = next - prev;
+                }
+            });
+
+            // 2. Xoay đồng xu Robux & Đài chiến thắng
+            coins.forEach(c => {
+                if (!c.collected) {
+                    c.mesh.rotation.y += 2.5 * dt;
+                    c.mesh.position.y = c.baseY + Math.sin(elapsedSec * 3.5) * 0.15;
+                }
+            });
+            if (finishPad) finishPad.rotation.y += 1.5 * dt;
+
+            // 3. Tính hướng di chuyển theo góc nhìn Camera
+            let moveForward = (keys.w ? 1 : 0) - (keys.s ? 1 : 0);
+            let moveRight = (keys.d ? 1 : 0) - (keys.a ? 1 : 0);
+
+            const forwardVec = new THREE.Vector3(Math.sin(camYaw), 0, Math.cos(camYaw)).normalize();
+            const rightVec = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw)).normalize();
+
+            const moveDir = new THREE.Vector3()
+                .addScaledVector(forwardVec, moveForward)
+                .addScaledVector(rightVec, moveRight);
+
+            const speed = 11.5;
+            if (moveDir.lengthSq() > 0) {
+                moveDir.normalize();
+                playerVel.x = moveDir.x * speed;
+                playerVel.z = moveDir.z * speed;
+
+                // Xoay mượt nhân vật về hướng chạy
+                const targetAngle = Math.atan2(moveDir.x, moveDir.z);
+                let diff = targetAngle - playerMesh.rotation.y;
+                while (diff < -Math.PI) diff += Math.PI * 2;
+                while (diff > Math.PI) diff -= Math.PI * 2;
+                playerMesh.rotation.y += diff * 0.22;
+            } else {
+                playerVel.x *= 0.78;
+                playerVel.z *= 0.78;
+            }
+
+            // Nhảy
+            if (keys.space && onGround) {
+                playerVel.y = 14.5;
+                onGround = false;
+                sfx.jump();
+            }
+
+            // Trọng lực
+            playerVel.y -= 36.0 * dt;
+
+            // Cập nhật vị trí nhân vật
+            playerPos.x += playerVel.x * dt;
+            playerPos.y += playerVel.y * dt;
+            playerPos.z += playerVel.z * dt;
+
+            // 4. Va chạm với các bệ (Platforms AABB)
+            onGround = false;
+            const halfW = 0.42;
+            platforms.forEach(p => {
+                const px = p.mesh.position.x;
+                const py = p.mesh.position.y;
+                const pz = p.mesh.position.z;
+                const topY = py + p.h / 2;
+                const botY = py - p.h / 2;
+
+                const withinX = Math.abs(playerPos.x - px) < (p.w / 2 + halfW);
+                const withinZ = Math.abs(playerPos.z - pz) < (p.d / 2 + halfW);
+
+                if (withinX && withinZ) {
+                    // Đáp xuống mặt trên bệ
+                    if (playerVel.y <= 0 && playerPos.y >= topY - 0.55 && playerPos.y <= topY + 0.15) {
+                        playerPos.y = topY;
+                        playerVel.y = 0;
+                        onGround = true;
+                        // Di chuyển theo bệ nếu bệ đang chạy
+                        playerPos.add(p.deltaMove);
+                    }
+                    // Đụng đầu vào mặt dưới bệ
+                    else if (playerVel.y > 0 && playerPos.y + 2.5 >= botY && playerPos.y < botY) {
+                        playerVel.y = -2;
+                    }
+                }
+            });
+
+            // 5. Va chạm Checkpoint
+            checkpoints.forEach(cp => {
+                const dist = playerPos.distanceTo(cp.mesh.position);
+                if (dist < 2.6 && !cp.activated) {
+                    cp.activated = true;
+                    cp.mesh.material.color.setHex(0x00d687);
+                    cp.mesh.material.emissive = new THREE.Color(0x00b06f);
+                    cp.mesh.material.emissiveIntensity = 0.4;
+                    spawnPoint.set(cp.mesh.position.x, cp.mesh.position.y + 0.6, cp.mesh.position.z);
+                    currentStage = Math.max(currentStage, cp.stageNum);
+                    updateHUD();
+                    sfx.checkpoint();
+                    showGameToast(`Đã đạt Chặng ${cp.stageNum}!`);
+                }
+            });
+
+            // 6. Va chạm Bẫy Dung Nham (Kill Bricks)
+            for (let kb of killBricks) {
+                const kx = kb.mesh.position.x;
+                const ky = kb.mesh.position.y;
+                const kz = kb.mesh.position.z;
+                if (
+                    Math.abs(playerPos.x - kx) < (kb.w / 2 + 0.32) &&
+                    Math.abs(playerPos.z - kz) < (kb.d / 2 + 0.32) &&
+                    playerPos.y < ky + kb.h / 2 &&
+                    playerPos.y + 2.4 > ky - kb.h / 2
+                ) {
+                    respawnAtCheckpoint();
+                    break;
+                }
+            }
+
+            // 7. Thu thập Xu Robux
+            coins.forEach(c => {
+                if (!c.collected && playerPos.distanceTo(c.mesh.position) < 1.8) {
+                    c.collected = true;
+                    c.mesh.visible = false;
+                    sessionCoins += 1;
+                    playerState.robux += 5;
+                    sfx.coin();
+                    updateHUD();
+                }
+            });
+
+            // 8. Kiểm tra chạm đích chiến thắng
+            if (finishPad && playerPos.distanceTo(finishPad.position) < 2.8) {
+                triggerVictory();
+            }
+
+            // 9. Rơi khỏi bản đồ
+            if (playerPos.y < -15) {
+                respawnAtCheckpoint();
+            }
+
+            // 10. Hoạt ảnh chạy & nhảy của nhân vật khối vuông R6
+            playerMesh.position.copy(playerPos);
+            const horizSpeed = Math.hypot(playerVel.x, playerVel.z);
+            const { leftLeg, rightLeg, leftArmPivot, rightArmPivot } = playerMesh.userData;
+
+            if (!onGround) {
+                // Giơ tay lên khi nhảy kiểu Roblox
+                leftArmPivot.rotation.x = Math.PI * 0.85;
+                rightArmPivot.rotation.x = Math.PI * 0.85;
+                leftLeg.rotation.x = 0.25;
+                rightLeg.rotation.x = -0.25;
+            } else if (horizSpeed > 0.6) {
+                const swing = Math.sin(elapsedSec * 14) * 0.75;
+                leftLeg.rotation.x = swing;
+                rightLeg.rotation.x = -swing;
+                leftArmPivot.rotation.x = -swing;
+                rightArmPivot.rotation.x = swing;
+            } else {
+                leftLeg.rotation.x *= 0.8;
+                rightLeg.rotation.x *= 0.8;
+                leftArmPivot.rotation.x *= 0.8;
+                rightArmPivot.rotation.x *= 0.8;
+            }
+
+            // 11. Cập nhật Camera góc nhìn thứ 3 mượt mà
+            const camDist = 9.5;
+            const targetCamX = playerPos.x - Math.sin(camYaw) * Math.cos(camPitch) * camDist;
+            const targetCamY = playerPos.y + 2.4 + Math.sin(camPitch) * camDist;
+            const targetCamZ = playerPos.z - Math.cos(camYaw) * Math.cos(camPitch) * camDist;
+
+            gameCamera.position.lerp(new THREE.Vector3(targetCamX, targetCamY, targetCamZ), 0.18);
+            gameCamera.lookAt(playerPos.x, playerPos.y + 1.8, playerPos.z);
+
+            gameRenderer.render(gameScene, gameCamera);
+        }
+
+        // ==================== 5. SỰ KIỆN BÀN PHÍM, CẢM ỨNG & RESIZE ====================
+        window.addEventListener('keydown', (e) => {
+            const k = e.key.toLowerCase();
+            if (k === 'w' || e.key === 'ArrowUp') keys.w = true;
+            if (k === 's' || e.key === 'ArrowDown') keys.s = true;
+            if (k === 'a' || e.key === 'ArrowLeft') keys.a = true;
+            if (k === 'd' || e.key === 'ArrowRight') keys.d = true;
+            if (e.code === 'Space') {
+                keys.space = true;
+                if (gameActive) e.preventDefault();
+            }
+            if (k === 'r' && gameActive && !isVictory) {
+                respawnAtCheckpoint();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            const k = e.key.toLowerCase();
+            if (k === 'w' || e.key === 'ArrowUp') keys.w = false;
+            if (k === 's' || e.key === 'ArrowDown') keys.s = false;
+            if (k === 'a' || e.key === 'ArrowLeft') keys.a = false;
+            if (k === 'd' || e.key === 'ArrowRight') keys.d = false;
+            if (e.code === 'Space') keys.space = false;
+        });
+
+        // Gắn sự kiện nút cảm ứng Mobile
+        function bindTouchControls() {
+            const bindBtn = (id, keyName) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.addEventListener('touchstart', (e) => { e.preventDefault(); keys[keyName] = true; });
+                el.addEventListener('touchend', (e) => { e.preventDefault(); keys[keyName] = false; });
+            };
+            bindBtn('touch-up', 'w');
+            bindBtn('touch-down', 's');
+            bindBtn('touch-left', 'a');
+            bindBtn('touch-right', 'd');
+            bindBtn('touch-jump', 'space');
+        }
+
+        function handleResize() {
+            previewScenes.forEach(p => {
+                if (p.container.clientWidth > 0 && p.container.clientHeight > 0) {
+                    p.camera.aspect = p.container.clientWidth / p.container.clientHeight;
+                    p.camera.updateProjectionMatrix();
+                    p.renderer.setSize(p.container.clientWidth, p.container.clientHeight);
+                }
+            });
+
+            if (gameActive && gameRenderer && gameCamera) {
+                const container = document.getElementById('game-canvas-container');
+                gameCamera.aspect = container.clientWidth / container.clientHeight;
+                gameCamera.updateProjectionMatrix();
+                gameRenderer.setSize(container.clientWidth, container.clientHeight);
+            }
+        }
+        window.addEventListener('resize', handleResize);
+
+        // Vòng lặp chính khởi chạy sau window.onload
+        let lastFrameTime = performance.now();
+        function mainLoop(now) {
+            requestAnimationFrame(mainLoop);
+            const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
+            lastFrameTime = now;
+            const elapsedSec = now / 1000;
+
+            if (!gameActive) {
+                previewScenes.forEach(p => {
+                    if (p.container.offsetParent !== null) {
+                        p.update(elapsedSec);
+                    }
+                });
+            } else {
+                updateGamePhysics(dt, elapsedSec);
+            }
+        }
+
+        window.onload = function () {
+            initLobbyPreviews();
+            bindTouchControls();
+            requestAnimationFrame(mainLoop);
+        };
+    </script>
+</body>
+</html>
