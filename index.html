@@ -1,981 +1,839 @@
 <!DOCTYPE html>
 <html lang="vi" class="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NEXUS DRIVE // Hệ Thống Điều Khiển Xe IoT</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Space Grotesk & JetBrains Mono & Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
-  
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            display: ['Space Grotesk', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            void: '#050811',
-            panel: 'rgba(13, 19, 35, 0.72)',
-            cyanNeon: '#00f0ff',
-            crimsonNeon: '#ff2a5f',
-          },
-          animation: {
-            'spin-slow': 'spin 2.2s linear infinite',
-            'spin-fast': 'spin 0.65s linear infinite',
-            'pulse-glow': 'pulseGlow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-            'road-move': 'roadMove 0.6s linear infinite',
-          },
-          keyframes: {
-            pulseGlow: {
-              '0%, 100%': { opacity: 1 },
-              '50%': { opacity: 0.45 },
-            },
-            roadMove: {
-              '0%': { strokeDashoffset: '48' },
-              '100%': { strokeDashoffset: '0' },
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Báo Khách Thông Minh IoT</title>
+    <!-- Tải Tailwind CSS qua CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tải Font Awesome 6 qua CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Tải Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
             }
-          }
         }
-      }
-    }
-  </script>
+    </script>
+    <style>
+        /* Nền lưới tọa độ công nghệ (Cyber Grid) */
+        .cyber-grid {
+            background-size: 40px 40px;
+            background-image:
+                linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+        }
 
-  <style>
-    /* Hiệu ứng nền lưới kỹ thuật Sci-Fi */
-    body {
-      background-color: #050811;
-      background-image: 
-        radial-gradient(circle at 50% 0%, rgba(0, 240, 255, 0.08) 0%, transparent 55%),
-        radial-gradient(circle at 85% 90%, rgba(255, 42, 95, 0.06) 0%, transparent 45%),
-        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
-      color: #e2e8f0;
-      overflow-x: hidden;
-    }
+        /* Hiệu ứng kính mờ cao cấp (Glassmorphism) */
+        .glass-panel {
+            background: rgba(12, 18, 33, 0.74);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
 
-    /* Kính mờ Glassmorphism cao cấp */
-    .hud-glass {
-      background: rgba(12, 18, 34, 0.72);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    }
+        /* Hiệu ứng sóng radar lan tỏa khi CÓ KHÁCH (true) */
+        @keyframes radarWave {
+            0% {
+                transform: scale(0.45);
+                opacity: 0.85;
+            }
+            100% {
+                transform: scale(1.9);
+                opacity: 0;
+            }
+        }
+        .radar-ring {
+            position: absolute;
+            inset: 0;
+            border-radius: 9999px;
+            border: 2px solid rgba(16, 185, 129, 0.75);
+            animation: radarWave 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+        }
+        .radar-ring-2 {
+            animation-delay: 0.7s;
+        }
+        .radar-ring-3 {
+            animation-delay: 1.4s;
+        }
 
-    /* Góc cắt công nghệ (HUD Corner Accents) */
-    .hud-corner {
-      position: relative;
-    }
-    .hud-corner::before,
-    .hud-corner::after {
-      content: '';
-      position: absolute;
-      width: 12px;
-      height: 12px;
-      pointer-events: none;
-      transition: border-color 0.3s ease;
-    }
-    .hud-corner::before {
-      top: -1px;
-      left: -1px;
-      border-top: 2px solid var(--accent-color, #00f0ff);
-      border-left: 2px solid var(--accent-color, #00f0ff);
-      border-top-left-radius: 14px;
-    }
-    .hud-corner::after {
-      bottom: -1px;
-      right: -1px;
-      border-bottom: 2px solid var(--accent-color, #00f0ff);
-      border-right: 2px solid var(--accent-color, #00f0ff);
-      border-bottom-right-radius: 14px;
-    }
+        /* Hiệu ứng chuông cửa rung lắc khi phát hiện khách */
+        @keyframes bellRing {
+            0%, 100% { transform: rotate(0deg); }
+            12% { transform: rotate(18deg); }
+            24% { transform: rotate(-16deg); }
+            36% { transform: rotate(12deg); }
+            48% { transform: rotate(-10deg); }
+            60% { transform: rotate(6deg); }
+            72% { transform: rotate(-4deg); }
+        }
+        .bell-ringing {
+            transform-origin: top center;
+            animation: bellRing 1.3s ease-in-out infinite;
+        }
 
-    /* Hiệu ứng phát sáng nút bấm */
-    .btn-run-glow {
-      box-shadow: 0 0 25px rgba(0, 240, 255, 0.28), inset 0 0 15px rgba(0, 240, 255, 0.15);
-    }
-    .btn-run-glow:hover:not(:disabled) {
-      box-shadow: 0 0 38px rgba(0, 240, 255, 0.52), inset 0 0 22px rgba(0, 240, 255, 0.25);
-    }
-    .btn-run-active {
-      background: linear-gradient(135deg, rgba(0, 240, 255, 0.28) 0%, rgba(0, 140, 255, 0.18) 100%);
-      border-color: #00f0ff !important;
-      box-shadow: 0 0 42px rgba(0, 240, 255, 0.55), inset 0 0 24px rgba(0, 240, 255, 0.3);
-    }
+        /* Hiệu ứng quét tia radar xoay tròn nhẹ */
+        @keyframes sweepRotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .radar-sweep {
+            animation: sweepRotate 3.5s linear infinite;
+        }
 
-    .btn-stop-glow {
-      box-shadow: 0 0 25px rgba(255, 42, 95, 0.25), inset 0 0 15px rgba(255, 42, 95, 0.12);
-    }
-    .btn-stop-glow:hover:not(:disabled) {
-      box-shadow: 0 0 38px rgba(255, 42, 95, 0.5), inset 0 0 22px rgba(255, 42, 95, 0.25);
-    }
-    .btn-stop-active {
-      background: linear-gradient(135deg, rgba(255, 42, 95, 0.28) 0%, rgba(190, 18, 60, 0.18) 100%);
-      border-color: #ff2a5f !important;
-      box-shadow: 0 0 42px rgba(255, 42, 95, 0.55), inset 0 0 24px rgba(255, 42, 95, 0.3);
-    }
-
-    /* Thanh cuộn tinh gọn cho Command Log */
-    .custom-scrollbar::-webkit-scrollbar {
-      width: 5px;
-    }
-    .custom-scrollbar::-webkit-scrollbar-track {
-      background: rgba(15, 23, 42, 0.4);
-      border-radius: 9999px;
-    }
-    .custom-scrollbar::-webkit-scrollbar-thumb {
-      background: rgba(148, 163, 184, 0.25);
-      border-radius: 9999px;
-    }
-    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-      background: rgba(0, 240, 255, 0.45);
-    }
-
-    /* Rung nhẹ khung xe khi động cơ chạy */
-    @keyframes engineIdle {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-1.8px); }
-    }
-    .car-running-vibration {
-      animation: engineIdle 0.32s ease-in-out infinite;
-    }
-  </style>
+        /* Thanh cuộn tinh gọn */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.4);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.25);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.45);
+        }
+    </style>
 </head>
-<body class="min-h-screen flex flex-col justify-between selection:bg-cyan-500/30 selection:text-cyan-200">
+<body class="bg-[#050811] text-slate-100 min-h-screen flex flex-col justify-between selection:bg-emerald-500 selection:text-slate-950 relative overflow-x-hidden cyber-grid">
 
-  <!-- Thanh điều hướng / Header HUD -->
-  <header class="w-full max-w-4xl mx-auto px-4 pt-5 pb-2 flex items-center justify-between gap-3">
-    <div class="flex items-center gap-3">
-      <div id="brand-badge" class="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-400/40 flex items-center justify-center shadow-[0_0_20px_rgba(0,240,255,0.2)] transition-colors duration-300">
-        <svg class="w-5 h-5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-        </svg>
-      </div>
-      <div>
-        <div class="flex items-center gap-2">
-          <h1 class="font-display font-bold text-lg sm:text-xl tracking-wider text-white">NEXUS DRIVE</h1>
-          <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-slate-400">v2.4 IoT</span>
-        </div>
-        <p class="text-xs text-slate-400 font-mono">FIREBASE RTDB TELEMETRY HUD</p>
-      </div>
-    </div>
+    <!-- Luồng ánh sáng nền Ambient Glow động chuyển màu Emerald (Có khách) / Slate-Blue (Không có khách) -->
+    <div id="ambient-glow-top" class="pointer-events-none fixed -top-40 left-1/2 -translate-x-1/2 w-[820px] h-[440px] rounded-full blur-[135px] opacity-25 bg-sky-600 transition-colors duration-700 z-0"></div>
+    <div id="ambient-glow-bottom" class="pointer-events-none fixed -bottom-48 right-10 w-[560px] h-[380px] rounded-full blur-[135px] opacity-20 bg-slate-700 transition-colors duration-700 z-0"></div>
 
-    <!-- Các nút tiện ích góc phải: Đồng bộ lại, Âm thanh, Cài đặt URL -->
-    <div class="flex items-center gap-2">
-      <!-- Nút Đồng bộ GET -->
-      <button id="btn-sync" title="Đồng bộ trạng thái từ Firebase (GET)" class="p-2.5 rounded-xl hud-glass hover:border-cyan-400/50 text-slate-300 hover:text-cyan-300 transition-all active:scale-95 flex items-center gap-1.5 text-xs font-mono">
-        <svg id="sync-icon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-        </svg>
-        <span class="hidden sm:inline">ĐỒNG BỘ</span>
-      </button>
+    <!-- Thông báo nổi (Toast Notification) -->
+    <div id="toast-container" class="fixed top-20 right-4 sm:right-6 z-50 flex flex-col gap-2.5 pointer-events-none max-w-sm w-full"></div>
 
-      <!-- Nút Bật/Tắt Âm thanh -->
-      <button id="btn-sound" title="Bật/Tắt hiệu ứng âm thanh" class="p-2.5 rounded-xl hud-glass hover:border-cyan-400/50 text-cyan-400 transition-all active:scale-95" aria-label="Âm thanh">
-        <!-- Icon Loa Bật -->
-        <svg id="icon-sound-on" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-        </svg>
-        <!-- Icon Loa Tắt -->
-        <svg id="icon-sound-off" class="w-4 h-4 hidden text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
-        </svg>
-      </button>
-
-      <!-- Nút Cài đặt Endpoint -->
-      <button id="btn-settings" title="Cấu hình Firebase Endpoint" class="p-2.5 rounded-xl hud-glass hover:border-cyan-400/50 text-slate-300 hover:text-white transition-all active:scale-95" aria-label="Cài đặt">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-        </svg>
-      </button>
-    </div>
-  </header>
-
-  <!-- Ngăn cài đặt Endpoint ẩn gọn gàng -->
-  <section id="settings-drawer" class="hidden w-full max-w-4xl mx-auto px-4 mb-2">
-    <div class="hud-glass rounded-2xl p-4 border border-cyan-500/20">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
-        <label for="firebase-url-input" class="text-xs font-mono uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
-          <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
-          Firebase Realtime Database Endpoint (.json)
-        </label>
-        <button id="btn-reset-url" class="text-[11px] font-mono text-slate-400 hover:text-cyan-300 underline self-start sm:self-auto">
-          Khôi phục mặc định
-        </button>
-      </div>
-      <div class="flex flex-col sm:flex-row gap-2">
-        <input 
-          id="firebase-url-input" 
-          type="url" 
-          value="https://function-646a4-default-rtdb.asia-southeast1.firebasedatabase.app/led.json"
-          class="flex-1 bg-slate-950/80 border border-white/10 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-mono text-slate-200 focus:outline-none"
-          placeholder="https://your-project.firebasedatabase.app/led.json"
-        />
-        <button id="btn-save-url" class="px-4 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 font-mono text-xs font-semibold transition-all active:scale-95">
-          LƯU & ĐỒNG BỘ
-        </button>
-      </div>
-    </div>
-  </section>
-
-  <!-- Khu vực chính (Main HUD Dashboard) -->
-  <main class="w-full max-w-4xl mx-auto px-4 py-3 flex-1 flex flex-col gap-4 justify-center">
-
-    <!-- Bảng hiển thị trung tâm: Trạng thái + Đồ họa Xe Vector + Telemetry -->
-    <div id="main-hud-card" class="hud-glass hud-corner rounded-3xl p-5 sm:p-7 transition-all duration-500" style="--accent-color: #64748b;">
-      
-      <!-- Hàng thông số Telemetry trên cùng -->
-      <div class="grid grid-cols-3 gap-2 sm:gap-4 mb-5">
-        <!-- Trạng thái kết nối -->
-        <div class="bg-slate-950/60 border border-white/5 rounded-2xl p-3 flex flex-col justify-between">
-          <span class="text-[10px] sm:text-xs font-mono text-slate-400 uppercase tracking-wider">KẾT NỐI CLOUD</span>
-          <div class="flex items-center gap-2 mt-1">
-            <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
-            <span id="conn-text" class="font-mono text-xs sm:text-sm font-bold text-slate-200 truncate">ĐANG KẾT NỐI</span>
-          </div>
-        </div>
-
-        <!-- Giá trị Boolean trên Firebase -->
-        <div class="bg-slate-950/60 border border-white/5 rounded-2xl p-3 flex flex-col justify-between">
-          <span class="text-[10px] sm:text-xs font-mono text-slate-400 uppercase tracking-wider">PAYLOAD (/led)</span>
-          <div class="flex items-center gap-2 mt-1">
-            <span id="payload-value" class="font-mono text-xs sm:text-sm font-bold text-slate-400">null</span>
-            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/5 text-slate-400 hidden sm:inline">JSON</span>
-          </div>
-        </div>
-
-        <!-- Độ trễ mạng (Ping ms) -->
-        <div class="bg-slate-950/60 border border-white/5 rounded-2xl p-3 flex flex-col justify-between">
-          <span class="text-[10px] sm:text-xs font-mono text-slate-400 uppercase tracking-wider">ĐỘ TRỄ (PING)</span>
-          <div class="flex items-baseline gap-1 mt-1">
-            <span id="ping-value" class="font-mono text-xs sm:text-sm font-bold text-cyan-300">--</span>
-            <span class="text-[10px] font-mono text-slate-400">ms</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Khung mô phỏng xe thông minh SVG -->
-      <div class="relative w-full rounded-2xl bg-gradient-to-b from-slate-950/90 via-slate-900/60 to-slate-950/95 border border-white/5 py-6 px-3 sm:px-6 overflow-hidden flex flex-col items-center justify-center">
-        
-        <!-- Vòng quét radar nền -->
-        <div id="ambient-glow" class="absolute inset-0 pointer-events-none transition-opacity duration-500 opacity-30" style="background: radial-gradient(circle at 50% 55%, rgba(100,116,139,0.22), transparent 65%);"></div>
-
-        <!-- Nhãn trạng thái lớn nổi bật -->
-        <div class="relative z-10 flex flex-col items-center mb-3">
-          <div id="status-pill" class="px-4 py-1 rounded-full border border-slate-600/50 bg-slate-900/80 flex items-center gap-2.5 transition-all duration-300">
-            <span id="status-led" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
-            <span id="status-label" class="font-display font-bold text-sm sm:text-base tracking-widest uppercase text-slate-300">
-              ĐANG ĐỒNG BỘ...
-            </span>
-          </div>
-        </div>
-
-        <!-- Đồ họa Vector Xe Cyber / Autonomous Vehicle -->
-        <div class="relative z-10 w-full max-w-md mx-auto my-1">
-          <svg id="cyber-car-svg" viewBox="0 0 460 175" class="w-full h-auto overflow-visible" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <!-- Luồng sáng đèn pha phía trước (Cyan) -->
-              <linearGradient id="headlightBeam" x1="365" y1="102" x2="460" y2="102" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#00f0ff" stop-opacity="0.75" />
-                <stop offset="100%" stop-color="#00f0ff" stop-opacity="0" />
-              </linearGradient>
-
-              <!-- Luồng sáng đèn phanh phía sau (Đỏ Neon) -->
-              <linearGradient id="taillightBeam" x1="88" y1="96" x2="10" y2="96" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#ff2a5f" stop-opacity="0.85" />
-                <stop offset="100%" stop-color="#ff2a5f" stop-opacity="0" />
-              </linearGradient>
-
-              <!-- Gradient thân xe -->
-              <linearGradient id="carBodyGrad" x1="85" y1="45" x2="375" y2="128" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#1e293b" />
-                <stop offset="50%" stop-color="#0f172a" />
-                <stop offset="100%" stop-color="#1e293b" />
-              </linearGradient>
-
-              <!-- Kính chắn gió -->
-              <linearGradient id="cabinGlassGrad" x1="145" y1="44" x2="295" y2="82" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#00f0ff" stop-opacity="0.28" />
-                <stop offset="50%" stop-color="#0284c7" stop-opacity="0.12" />
-                <stop offset="100%" stop-color="#0f172a" stop-opacity="0.85" />
-              </linearGradient>
-
-              <!-- Filter phát sáng -->
-              <filter id="neonBlur" x="-30%" y="-30%" width="160%" height="160%">
-                <feGaussianBlur stdDeviation="4" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
-            </defs>
-
-            <!-- Luồng gió khí động học (Chỉ hiện khi RUNNING) -->
-            <g id="wind-streams" class="opacity-0 transition-opacity duration-300" stroke="#00f0ff" stroke-linecap="round">
-              <line x1="45" y1="42" x2="135" y2="42" stroke-width="1.5" stroke-dasharray="18 24" class="animate-road-move" opacity="0.6" />
-              <line x1="25" y1="68" x2="95" y2="68" stroke-width="1.2" stroke-dasharray="14 20" class="animate-road-move" opacity="0.45" />
-              <line x1="330" y1="36" x2="425" y2="36" stroke-width="1.5" stroke-dasharray="20 26" class="animate-road-move" opacity="0.55" />
-            </g>
-
-            <!-- Chùm tia đèn pha (Bật khi RUNNING = true) -->
-            <polygon id="headlight-cone" points="368,96 458,76 458,128 368,108" fill="url(#headlightBeam)" class="opacity-0 transition-opacity duration-300" />
-
-            <!-- Chùm tia đèn phanh (Bật khi STOPPED = false) -->
-            <polygon id="taillight-cone" points="86,90 12,74 12,118 86,102" fill="url(#taillightBeam)" class="opacity-100 transition-opacity duration-300" />
-
-            <!-- Nhóm thân xe có hiệu ứng rung động cơ nhẹ khi chạy -->
-            <g id="car-chassis-group">
-              <!-- Gầm phát sáng phản chiếu xuống mặt đường -->
-              <ellipse id="underglow-shadow" cx="230" cy="144" rx="145" ry="7" fill="#ff2a5f" opacity="0.32" filter="url(#neonBlur)" />
-
-              <!-- Khung thân xe khí động học -->
-              <path d="M84 114 L88 86 L128 76 L174 44 L276 44 L326 78 L368 88 C374 90 377 96 377 104 L375 118 C375 123 370 126 364 126 L332 126 C332 106 316 92 298 92 C280 92 264 106 264 126 L192 126 C192 106 176 92 158 92 C140 92 124 106 124 126 L92 126 C86 126 83 121 84 114 Z" 
-                    fill="url(#carBodyGrad)" 
-                    stroke="#334155" 
-                    stroke-width="2" />
-
-              <!-- Cửa kính khoang lái -->
-              <path d="M142 75 L178 49 L270 49 L312 75 Z" fill="url(#cabinGlassGrad)" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="1.2" />
-              <!-- Trụ B giữa kính -->
-              <line x1="224" y1="49" x2="220" y2="75" stroke="#0f172a" stroke-width="4" />
-
-              <!-- Đường viền Neon chạy dọc thân xe -->
-              <path id="body-neon-trim" d="M92 102 L126 102 M190 104 L266 104 M330 104 L368 104" 
-                    stroke="#ff2a5f" 
-                    stroke-width="2.5" 
-                    stroke-linecap="round" 
-                    filter="url(#neonBlur)" />
-
-              <!-- Cảm biến Lidar trên nóc xe -->
-              <rect x="212" y="38" width="22" height="6" rx="3" fill="#0f172a" stroke="#00f0ff" stroke-width="1.2" />
-              <circle id="lidar-pulse" cx="223" cy="36" r="2.5" fill="#00f0ff" class="animate-ping" />
-
-              <!-- Cụm đèn pha trước -->
-              <path id="headlight-led" d="M358 92 L374 96 L372 104 L356 100 Z" fill="#334155" />
-
-              <!-- Cụm đèn hậu / đèn phanh sau -->
-              <path id="taillight-led" d="M85 88 L96 90 L95 101 L84 99 Z" fill="#ff2a5f" filter="url(#neonBlur)" />
-            </g>
-
-            <!-- BÁNH XE SAU (Tâm tại 158, 126) -->
-            <g transform="translate(158, 126)">
-              <circle r="24" fill="#070b14" stroke="#1e293b" stroke-width="3" />
-              <circle id="rear-wheel-ring" r="16" fill="none" stroke="#ff2a5f" stroke-width="2" stroke-dasharray="14 6" />
-              <!-- Nan hoa quay -->
-              <g id="rear-wheel-spokes">
-                <line x1="-14" y1="0" x2="14" y2="0" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" />
-                <line x1="0" y1="-14" x2="0" y2="14" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" />
-                <line x1="-10" y1="-10" x2="10" y2="10" stroke="#475569" stroke-width="1.5" stroke-linecap="round" />
-                <line x1="-10" y1="10" x2="10" y2="-10" stroke="#475569" stroke-width="1.5" stroke-linecap="round" />
-                <circle r="5" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.5" />
-              </g>
-            </g>
-
-            <!-- BÁNH XE TRƯỚC (Tâm tại 298, 126) -->
-            <g transform="translate(298, 126)">
-              <circle r="24" fill="#070b14" stroke="#1e293b" stroke-width="3" />
-              <circle id="front-wheel-ring" r="16" fill="none" stroke="#ff2a5f" stroke-width="2" stroke-dasharray="14 6" />
-              <!-- Nan hoa quay -->
-              <g id="front-wheel-spokes">
-                <line x1="-14" y1="0" x2="14" y2="0" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" />
-                <line x1="0" y1="-14" x2="0" y2="14" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" />
-                <line x1="-10" y1="-10" x2="10" y2="10" stroke="#475569" stroke-width="1.5" stroke-linecap="round" />
-                <line x1="-10" y1="10" x2="10" y2="-10" stroke="#475569" stroke-width="1.5" stroke-linecap="round" />
-                <circle r="5" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.5" />
-              </g>
-            </g>
-
-            <!-- Mặt đường kỹ thuật số -->
-            <line x1="15" y1="152" x2="445" y2="152" stroke="#1e293b" stroke-width="2" stroke-linecap="round" />
-            <line id="road-dashes" x1="25" y1="158" x2="435" y2="158" stroke="#334155" stroke-width="2" stroke-dasharray="24 24" stroke-linecap="round" />
-          </svg>
-        </div>
-
-        <!-- Thanh chỉ báo tốc độ / công suất mô phỏng -->
-        <div class="w-full max-w-md mt-2 flex items-center justify-between text-[11px] font-mono text-slate-400 px-1">
-          <span>DRIVE: <strong id="drive-mode-text" class="text-slate-200">STANDBY</strong></span>
-          <span>METHOD: <strong class="text-cyan-400">HTTP PUT</strong></span>
-          <span>TARGET: <strong class="text-slate-200">/led.json</strong></span>
-        </div>
-      </div>
-
-      <!-- 2 NÚT ĐIỀU KHIỂN CHÍNH CỰC LỚN -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
-        
-        <!-- NÚT 1: CHẠY (Gửi true) -->
-        <button 
-          id="btn-run" 
-          type="button"
-          class="group relative overflow-hidden rounded-2xl p-5 sm:p-6 border-2 border-cyan-500/40 bg-cyan-950/25 hover:bg-cyan-900/35 btn-run-glow transition-all duration-200 active:scale-[0.98] flex items-center justify-between text-left cursor-pointer"
-        >
-          <div class="flex items-center gap-4">
-            <div class="w-14 h-14 rounded-2xl bg-cyan-500/15 border border-cyan-400/40 flex items-center justify-center text-cyan-300 group-hover:scale-105 transition-transform">
-              <!-- Icon Play / Khởi động -->
-              <svg class="w-7 h-7 translate-x-0.5" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M8 5.14v14l11-7-11-7z" />
-              </svg>
+    <!-- Thanh điều hướng trên cùng (Header) -->
+    <header class="border-b border-white/[0.07] bg-[#070b17]/85 backdrop-blur-xl sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-3">
+            <div class="flex items-center space-x-3.5 min-w-0">
+                <div class="relative w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center bg-gradient-to-br from-emerald-500/20 to-sky-500/15 border border-emerald-400/30 rounded-xl text-emerald-300 shadow-lg shadow-emerald-500/10 shrink-0">
+                    <i class="fa-solid fa-bell text-lg"></i>
+                    <span id="header-badge-dot" class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-[#070b17]"></span>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center space-x-2">
+                        <h1 class="text-sm sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-100 to-slate-400 bg-clip-text text-transparent truncate">
+                            Hệ Thống Báo Khách Thông Minh IoT
+                        </h1>
+                        <span class="hidden md:inline-block font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
+                            LIVE SENSOR
+                        </span>
+                    </div>
+                    <p class="text-[11px] sm:text-xs text-slate-400 hidden sm:block">Giám sát phát hiện khách trực tiếp qua Firebase Realtime Database</p>
+                </div>
             </div>
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="font-display font-bold text-2xl sm:text-3xl tracking-wider text-white group-hover:text-cyan-200">CHẠY</span>
-                <span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-cyan-500/20 border border-cyan-400/30 text-cyan-300">true</span>
-              </div>
-              <p class="text-xs font-mono text-cyan-300/80 mt-1">KÍCH HOẠT ĐỘNG CƠ • [W / ↑]</p>
+
+            <!-- Huy hiệu trạng thái kết nối trực tuyến -->
+            <div id="connection-pill" class="flex items-center space-x-2 bg-slate-900/90 border border-white/10 px-3 sm:px-3.5 py-1.5 rounded-full shadow-inner shrink-0">
+                <span class="relative flex h-2.5 w-2.5">
+                    <span id="connection-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                    <span id="connection-dot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
+                </span>
+                <span id="connection-text" class="font-mono text-[10px] sm:text-xs font-semibold tracking-wide text-slate-300">ĐANG KẾT NỐI...</span>
             </div>
-          </div>
-
-          <div class="flex flex-col items-end">
-            <span id="run-indicator" class="w-3.5 h-3.5 rounded-full bg-cyan-950 border border-cyan-400/50 transition-all"></span>
-            <span class="text-[10px] font-mono text-slate-400 mt-2">PUT</span>
-          </div>
-        </button>
-
-        <!-- NÚT 2: DỪNG (Gửi false) -->
-        <button 
-          id="btn-stop" 
-          type="button"
-          class="group relative overflow-hidden rounded-2xl p-5 sm:p-6 border-2 border-rose-500/40 bg-rose-950/25 hover:bg-rose-900/35 btn-stop-glow transition-all duration-200 active:scale-[0.98] flex items-center justify-between text-left cursor-pointer"
-        >
-          <div class="flex items-center gap-4">
-            <div class="w-14 h-14 rounded-2xl bg-rose-500/15 border border-rose-400/40 flex items-center justify-center text-rose-400 group-hover:scale-105 transition-transform">
-              <!-- Icon Stop / Ngắt động cơ -->
-              <svg class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor">
-                <rect x="6" y="6" width="12" height="12" rx="2" />
-              </svg>
-            </div>
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="font-display font-bold text-2xl sm:text-3xl tracking-wider text-white group-hover:text-rose-200">DỪNG</span>
-                <span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-rose-500/20 border border-rose-400/30 text-rose-300">false</span>
-              </div>
-              <p class="text-xs font-mono text-rose-300/80 mt-1">PHANH KHẨN CẤP • [S / ↓]</p>
-            </div>
-          </div>
-
-          <div class="flex flex-col items-end">
-            <span id="stop-indicator" class="w-3.5 h-3.5 rounded-full bg-rose-950 border border-rose-400/50 transition-all"></span>
-            <span class="text-[10px] font-mono text-slate-400 mt-2">PUT</span>
-          </div>
-        </button>
-
-      </div>
-    </div>
-
-    <!-- Nhật ký lệnh thời gian thực (Command Telemetry Log) -->
-    <div class="hud-glass rounded-2xl p-4">
-      <div class="flex items-center justify-between mb-2.5">
-        <div class="flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
-          <h2 class="text-xs font-mono font-bold uppercase tracking-wider text-slate-300">NHẬT KÝ TRUYỀN DỮ LIỆU (HTTP LOG)</h2>
         </div>
-        <div class="flex items-center gap-3">
-          <span class="hidden sm:inline text-[11px] font-mono text-slate-500">Phím tắt: [Space] Đảo trạng thái</span>
-          <button id="btn-clear-log" class="text-[11px] font-mono text-slate-400 hover:text-white transition-colors">
-            Xóa log
-          </button>
+    </header>
+
+    <!-- Nội dung chính -->
+    <main class="relative z-10 flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6 sm:gap-8">
+
+        <!-- Cảnh báo mở khóa AudioContext (tự động ẩn khi người dùng click vào trang hoặc bấm nút kích hoạt) -->
+        <div id="audio-unlock-banner" class="glass-panel rounded-2xl px-4 py-3 border border-amber-400/35 bg-amber-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center space-x-3">
+                <div class="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-300 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-volume-high"></i>
+                </div>
+                <p class="text-xs sm:text-sm text-amber-100/90">
+                    Trình duyệt yêu cầu một thao tác chạm để cho phép tự động phát chuông <span class="font-mono font-bold text-amber-300">Ding-Dong</span> khi có khách.
+                </p>
+            </div>
+            <button onclick="unlockAudioContext(true)" class="inline-flex items-center justify-center space-x-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition active:scale-95 shrink-0">
+                <i class="fa-solid fa-unlock-keyhole"></i>
+                <span>Kích hoạt âm thanh</span>
+            </button>
         </div>
-      </div>
 
-      <div id="command-log" class="h-28 overflow-y-auto custom-scrollbar bg-slate-950/75 rounded-xl border border-white/5 p-3 font-mono text-xs space-y-1.5">
-        <div class="text-slate-500">[SYSTEM] Đang khởi tạo giao diện điều khiển IoT...</div>
-      </div>
-    </div>
+        <!-- Khu vực Chính: Mô phỏng Radar / Chuông cửa (Trái) & Bảng Điều Khiển Đồng Bộ (Phải) -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
 
-  </main>
+            <!-- Cột trái (7/12): Hiển thị trạng thái CÓ KHÁCH / KHÔNG CÓ KHÁCH kèm Radar & Chuông SVG -->
+            <div class="lg:col-span-7 glass-panel rounded-3xl p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden">
+                <!-- Đường viền ánh sáng trên đỉnh thẻ -->
+                <div id="hero-top-accent" class="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-sky-500 to-transparent transition-colors duration-500"></div>
 
-  <!-- Chân trang tối giản -->
-  <footer class="w-full max-w-4xl mx-auto px-4 py-3 text-center text-[11px] font-mono text-slate-500">
-    NEXUS IOT CONTROL SYSTEM • REST API FETCH PUT/GET • REALTIME CLOUD SYNC
-  </footer>
+                <!-- Huy hiệu trạng thái nhỏ phía trên -->
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <span id="status-badge" class="inline-flex items-center gap-2 font-mono text-xs font-bold px-3 py-1 rounded-full bg-slate-800/90 border border-slate-600/50 text-slate-300 transition-all duration-300">
+                        <i id="status-badge-icon" class="fa-solid fa-satellite-dish"></i>
+                        <span id="status-badge-text">CHỜ TÍN HIỆU</span>
+                    </span>
 
-  <!-- Logic điều khiển & Âm thanh Web Audio API -->
-  <script>
-    (function () {
-      // Hằng số cấu hình mặc định
-      const DEFAULT_FIREBASE_URL = 'https://function-646a4-default-rtdb.asia-southeast1.firebasedatabase.app/led.json';
-      
-      // Trạng thái ứng dụng
-      let firebaseUrl = localStorage.getItem('nexus_firebase_url') || DEFAULT_FIREBASE_URL;
-      let currentCarState = null; // true (Chạy), false (Dừng), null (Chưa rõ)
-      let isRequestPending = false;
-      let soundEnabled = true;
-      let audioCtx = null;
+                    <div class="flex items-center space-x-2 font-mono text-xs">
+                        <span class="text-slate-400">JSON THÔ:</span>
+                        <span id="raw-json-badge" class="px-2.5 py-0.5 rounded-md bg-slate-900 border border-white/10 text-sky-300 font-bold">
+                            --
+                        </span>
+                    </div>
+                </div>
 
-      // Tham chiếu DOM
-      const el = {
-        btnRun: document.getElementById('btn-run'),
-        btnStop: document.getElementById('btn-stop'),
-        btnSync: document.getElementById('btn-sync'),
-        syncIcon: document.getElementById('sync-icon'),
-        btnSound: document.getElementById('btn-sound'),
-        iconSoundOn: document.getElementById('icon-sound-on'),
-        iconSoundOff: document.getElementById('icon-sound-off'),
-        btnSettings: document.getElementById('btn-settings'),
-        settingsDrawer: document.getElementById('settings-drawer'),
-        urlInput: document.getElementById('firebase-url-input'),
-        btnSaveUrl: document.getElementById('btn-save-url'),
-        btnResetUrl: document.getElementById('btn-reset-url'),
-        btnClearLog: document.getElementById('btn-clear-log'),
-        commandLog: document.getElementById('command-log'),
+                <!-- Trung tâm hiển thị Sóng Radar & Chuông cửa SVG động -->
+                <div class="py-6 sm:py-8 flex flex-col items-center justify-center relative">
+                    <div class="relative w-44 h-44 sm:w-52 sm:h-52 flex items-center justify-center">
+                        <!-- Các vòng sóng radar (chỉ hiển thị và lan tỏa khi CÓ KHÁCH) -->
+                        <div id="radar-waves-container" class="hidden absolute inset-0 pointer-events-none">
+                            <div class="radar-ring"></div>
+                            <div class="radar-ring radar-ring-2"></div>
+                            <div class="radar-ring radar-ring-3"></div>
+                        </div>
 
-        // Telemetry & HUD
-        mainHudCard: document.getElementById('main-hud-card'),
-        connDot: document.getElementById('conn-dot'),
-        connText: document.getElementById('conn-text'),
-        payloadValue: document.getElementById('payload-value'),
-        pingValue: document.getElementById('ping-value'),
-        statusPill: document.getElementById('status-pill'),
-        statusLed: document.getElementById('status-led'),
-        statusLabel: document.getElementById('status-label'),
-        driveModeText: document.getElementById('drive-mode-text'),
-        runIndicator: document.getElementById('run-indicator'),
-        stopIndicator: document.getElementById('stop-indicator'),
+                        <!-- Lõi vòng tròn radar SVG -->
+                        <div id="sensor-core-circle" class="relative w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-[#070d1d] border-2 border-slate-700/80 shadow-2xl flex items-center justify-center transition-all duration-500 overflow-hidden">
+                            <!-- Tia quét radar (hiện khi có khách) -->
+                            <div id="radar-sweep-cone" class="hidden absolute inset-0 radar-sweep" style="background: conic-gradient(from 0deg, transparent 0deg, transparent 270deg, rgba(16, 185, 129, 0.28) 360deg);"></div>
 
-        // SVG Car Elements
-        ambientGlow: document.getElementById('ambient-glow'),
-        carChassis: document.getElementById('car-chassis-group'),
-        windStreams: document.getElementById('wind-streams'),
-        headlightCone: document.getElementById('headlight-cone'),
-        taillightCone: document.getElementById('taillight-cone'),
-        headlightLed: document.getElementById('headlight-led'),
-        taillightLed: document.getElementById('taillight-led'),
-        bodyNeonTrim: document.getElementById('body-neon-trim'),
-        underglowShadow: document.getElementById('underglow-shadow'),
-        rearWheelRing: document.getElementById('rear-wheel-ring'),
-        frontWheelRing: document.getElementById('front-wheel-ring'),
-        rearWheelSpokes: document.getElementById('rear-wheel-spokes'),
-        frontWheelSpokes: document.getElementById('front-wheel-spokes'),
-        roadDashes: document.getElementById('road-dashes'),
-      };
+                            <!-- Lưới đồng tâm SVG -->
+                            <svg class="absolute inset-0 w-full h-full opacity-30" viewBox="0 0 120 120" fill="none">
+                                <circle cx="60" cy="60" r="24" stroke="currentColor" stroke-width="0.7" class="text-slate-500" stroke-dasharray="3 3" />
+                                <circle cx="60" cy="60" r="42" stroke="currentColor" stroke-width="0.7" class="text-slate-500" />
+                                <line x1="60" y1="0" x2="60" y2="120" stroke="currentColor" stroke-width="0.5" class="text-slate-600" />
+                                <line x1="0" y1="60" x2="120" y2="60" stroke="currentColor" stroke-width="0.5" class="text-slate-600" />
+                            </svg>
 
-      // Khởi tạo giá trị input URL
-      el.urlInput.value = firebaseUrl;
+                            <!-- Biểu tượng Chuông cửa SVG động -->
+                            <div id="bell-icon-wrapper" class="relative z-10 text-slate-400 transition-colors duration-500">
+                                <svg class="w-16 h-16 sm:w-20 sm:h-20" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <!-- Quai treo chuông -->
+                                    <path d="M32 8C29.8 8 28 9.8 28 12V14H36V12C36 9.8 34.2 8 32 8Z" fill="currentColor" opacity="0.8"/>
+                                    <!-- Thân chuông -->
+                                    <path d="M32 14C21.5 14 14 22.5 14 33V43L9 49V51H55V49L50 43V33C50 22.5 42.5 14 32 14Z" fill="currentColor"/>
+                                    <!-- Quả lắc chuông -->
+                                    <path d="M26 53C26 56.3 28.7 59 32 59C35.3 59 38 56.3 38 53H26Z" fill="currentColor" opacity="0.9"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
 
-      /**
-       * Tạo hiệu ứng âm thanh tổng hợp Sci-Fi bằng Web Audio API
-       * @param {'start' | 'stop' | 'click' | 'error'} type 
-       */
-      function playSound(type) {
-        if (!soundEnabled) return;
-        try {
-          if (!audioCtx) {
-            const AudioContext = window.AudioContext || window.webkitAudioContext;
-            audioCtx = new AudioContext();
-          }
-          if (audioCtx.state === 'suspended') {
-            audioCtx.resume();
-          }
+                    <!-- Tiêu đề trạng thái lớn -->
+                    <h2 id="main-status-title" class="mt-6 text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-200 text-center transition-colors duration-300">
+                        KHÔNG CÓ KHÁCH
+                    </h2>
+                    <p id="main-status-desc" class="mt-2 text-xs sm:text-sm text-slate-400 text-center max-w-md leading-relaxed">
+                        Hệ thống đang lắng nghe tín hiệu cảm biến từ Firebase. Chưa phát hiện người bấm chuông hoặc di chuyển trước cửa.
+                    </p>
+                </div>
 
-          const now = audioCtx.currentTime;
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
+                <!-- Thanh thông tin phụ ở đáy thẻ chính -->
+                <div class="pt-4 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div class="flex items-center space-x-2 text-slate-400">
+                        <i class="fa-regular fa-clock text-emerald-400"></i>
+                        <span>Cập nhật gần nhất:</span>
+                        <span id="last-updated" class="font-mono font-bold text-slate-200">--:--:--</span>
+                    </div>
+                    <div class="flex items-center space-x-2 text-slate-400">
+                        <i class="fa-solid fa-wave-square text-sky-400"></i>
+                        <span>Lần phát hiện gần nhất:</span>
+                        <span id="last-detected" class="font-mono font-bold text-emerald-300">Chưa có</span>
+                    </div>
+                </div>
+            </div>
 
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
+            <!-- Cột phải (5/12): Thông tin URL Firebase, Điều khiển Auto-Polling & Âm thanh -->
+            <div class="lg:col-span-5 flex flex-col gap-5">
 
-          if (type === 'start') {
-            // Âm thanh tăng tốc tần số cao hiện đại
-            osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(180, now);
-            osc.frequency.exponentialRampToValueAtTime(640, now + 0.24);
-            gain.gain.setValueAtTime(0.09, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
-            osc.start(now);
-            osc.stop(now + 0.26);
-          } else if (type === 'stop') {
-            // Âm thanh phanh / hạ tần số trầm chắc chắn
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(340, now);
-            osc.frequency.exponentialRampToValueAtTime(95, now + 0.22);
-            gain.gain.setValueAtTime(0.12, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-            osc.start(now);
-            osc.stop(now + 0.24);
-          } else if (type === 'error') {
-            // Âm báo lỗi kết nối
-            osc.type = 'square';
-            osc.frequency.setValueAtTime(150, now);
-            osc.frequency.setValueAtTime(120, now + 0.1);
-            gain.gain.setValueAtTime(0.07, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-            osc.start(now);
-            osc.stop(now + 0.2);
-          } else {
-            // Tiếng bíp nhẹ khi thao tác UI
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(520, now);
-            gain.gain.setValueAtTime(0.04, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-            osc.start(now);
-            osc.stop(now + 0.06);
-          }
-        } catch (err) {
-          // Bỏ qua nếu trình duyệt chặn âm thanh tự động
-        }
-      }
+                <!-- Thẻ URL Firebase & Copy nhanh -->
+                <div class="glass-panel rounded-3xl p-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center space-x-2">
+                            <i class="fa-solid fa-database text-emerald-400"></i>
+                            <span class="font-mono text-xs font-bold uppercase tracking-wider text-slate-200">Firebase Endpoint</span>
+                        </div>
+                        <span class="font-mono text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">
+                            FETCH • GET
+                        </span>
+                    </div>
 
-      /**
-       * Ghi nhật ký vào bảng Command Log
-       */
-      function appendLog(message, type = 'info') {
-        const now = new Date();
-        const timeStr = now.toTimeString().split(' ')[0] + '.' + String(now.getMilliseconds()).padStart(3, '0');
-        
-        const line = document.createElement('div');
-        line.className = 'flex items-start gap-2 leading-relaxed';
+                    <div class="relative bg-[#060913] border border-white/10 rounded-2xl p-3.5 hover:border-emerald-500/40 transition">
+                        <p id="firebase-url-text" class="font-mono text-[11px] sm:text-xs text-emerald-300 break-all leading-relaxed pr-16 select-all">
+                            https://haha999-2f1dd-default-rtdb.asia-southeast1.firebasedatabase.app/led.json
+                        </p>
+                        <button onclick="copyFirebaseUrl()" title="Sao chép đường dẫn Firebase" class="absolute top-2.5 right-2.5 inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-emerald-600 text-slate-300 hover:text-white border border-white/10 text-[11px] font-semibold transition active:scale-95">
+                            <i id="copy-icon" class="fa-regular fa-copy"></i>
+                            <span id="copy-text">Copy</span>
+                        </button>
+                    </div>
+                </div>
 
-        let colorClass = 'text-slate-300';
-        let badge = '<span class="text-slate-500">[INFO]</span>';
+                <!-- Thẻ Điều khiển Tự động đồng bộ (Auto-Polling) & Kiểm tra ngay -->
+                <div class="glass-panel rounded-3xl p-6 flex flex-col gap-4">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-2.5">
+                            <div class="w-8 h-8 rounded-lg bg-sky-500/15 text-sky-400 border border-sky-500/25 flex items-center justify-center">
+                                <i class="fa-solid fa-rotate text-sm"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-100">Tự động đồng bộ (2 giây)</h3>
+                                <p class="text-[11px] text-slate-400">Gọi fetch() GET định kỳ để bắt tín hiệu tức thì</p>
+                            </div>
+                        </div>
 
-        if (type === 'run') {
-          colorClass = 'text-cyan-300';
-          badge = '<span class="text-cyan-400 font-bold">[PUT:true]</span>';
-        } else if (type === 'stop') {
-          colorClass = 'text-rose-300';
-          badge = '<span class="text-rose-400 font-bold">[PUT:false]</span>';
-        } else if (type === 'sync') {
-          colorClass = 'text-emerald-300';
-          badge = '<span class="text-emerald-400 font-bold">[GET]</span>';
-        } else if (type === 'error') {
-          colorClass = 'text-amber-300';
-          badge = '<span class="text-amber-400 font-bold">[ERR]</span>';
-        }
+                        <!-- Nút bật/tắt Auto-Polling -->
+                        <button id="toggle-polling-btn" onclick="toggleAutoPolling()" class="px-3.5 py-1.5 rounded-full font-mono text-[11px] font-bold border transition active:scale-95 bg-emerald-500/20 text-emerald-300 border-emerald-400/50">
+                            BẬT
+                        </button>
+                    </div>
 
-        line.innerHTML = `
-          <span class="text-slate-500 shrink-0">${timeStr}</span>
-          ${badge}
-          <span class="${colorClass} break-all">${message}</span>
-        `;
+                    <button onclick="checkSensorStatus(true)" class="w-full inline-flex items-center justify-center space-x-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-sky-600/35 to-emerald-600/30 hover:from-sky-500/50 hover:to-emerald-500/45 text-white border border-sky-400/35 text-xs sm:text-sm font-bold tracking-wide transition shadow-lg active:scale-[0.98]">
+                        <i id="refresh-icon" class="fa-solid fa-magnifying-glass"></i>
+                        <span>Kiểm tra ngay</span>
+                    </button>
+                </div>
 
-        el.commandLog.appendChild(line);
-        el.commandLog.scrollTop = el.commandLog.scrollHeight;
-      }
+                <!-- Thẻ Điều khiển Âm thanh Chuông báo (Web Audio API) -->
+                <div class="glass-panel rounded-3xl p-6 flex flex-col gap-4">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-2.5">
+                            <div id="sound-icon-box" class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 flex items-center justify-center transition-colors">
+                                <i id="sound-status-icon" class="fa-solid fa-volume-high text-sm"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-100">Âm thanh báo khách</h3>
+                                <p class="text-[11px] text-slate-400">Giai điệu Ding-Dong 2 nốt (Web Audio API)</p>
+                            </div>
+                        </div>
 
-      /**
-       * Cập nhật toàn bộ giao diện HUD & Hiệu ứng xe SVG theo trạng thái (true / false)
-       */
-      function updateVisualState(isRunning) {
-        currentCarState = Boolean(isRunning);
+                        <!-- Nút Bật / Tắt tiếng (Mute / Unmute) -->
+                        <button id="toggle-sound-btn" onclick="toggleSound()" class="px-3.5 py-1.5 rounded-full font-mono text-[11px] font-bold border transition active:scale-95 bg-emerald-500/20 text-emerald-300 border-emerald-400/50">
+                            ĐANG BẬT
+                        </button>
+                    </div>
 
-        if (currentCarState) {
-          // === TRẠNG THÁI CHẠY (TRUE - CYAN NEON) ===
-          el.mainHudCard.style.setProperty('--accent-color', '#00f0ff');
-          
-          el.payloadValue.textContent = 'true';
-          el.payloadValue.className = 'font-mono text-xs sm:text-sm font-bold text-cyan-400';
+                    <button onclick="testDoorbellSound()" class="w-full inline-flex items-center justify-center space-x-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-amber-500/20 to-emerald-500/20 hover:from-amber-500/35 hover:to-emerald-500/35 text-amber-200 hover:text-white border border-amber-400/30 text-xs sm:text-sm font-bold tracking-wide transition active:scale-[0.98]">
+                        <i class="fa-solid fa-bell-concierge"></i>
+                        <span>Nghe thử chuông</span>
+                    </button>
+                </div>
 
-          el.statusPill.className = 'px-4 py-1 rounded-full border border-cyan-400/60 bg-cyan-950/70 flex items-center gap-2.5 shadow-[0_0_20px_rgba(0,240,255,0.28)] transition-all duration-300';
-          el.statusLed.className = 'w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping';
-          el.statusLabel.textContent = 'XE ĐANG CHẠY (RUNNING)';
-          el.statusLabel.className = 'font-display font-bold text-sm sm:text-base tracking-widest uppercase text-cyan-300';
-          el.driveModeText.textContent = 'ACTIVE DRIVE';
-          el.driveModeText.className = 'text-cyan-400';
+            </div>
+        </section>
 
-          // Nút bấm
-          el.btnRun.classList.add('btn-run-active');
-          el.btnStop.classList.remove('btn-stop-active');
-          el.runIndicator.className = 'w-3.5 h-3.5 rounded-full bg-cyan-400 shadow-[0_0_12px_#00f0ff]';
-          el.stopIndicator.className = 'w-3.5 h-3.5 rounded-full bg-rose-950 border border-rose-400/40';
+        <!-- Bảng Nhật ký hoạt động (Activity Log) -->
+        <section class="glass-panel rounded-3xl p-6">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center space-x-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 flex items-center justify-center">
+                        <i class="fa-solid fa-terminal text-sm"></i>
+                    </div>
+                    <h3 class="font-mono text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-200">
+                        Nhật ký hoạt động (Activity Log)
+                    </h3>
+                </div>
+                <button onclick="clearLogs()" class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-rose-500/15 text-slate-400 hover:text-rose-300 border border-white/10 hover:border-rose-500/30 font-mono text-[11px] transition active:scale-95">
+                    <i class="fa-solid fa-trash-can"></i>
+                    <span>Xóa nhật ký</span>
+                </button>
+            </div>
 
-          // Hiệu ứng xe SVG
-          el.ambientGlow.style.background = 'radial-gradient(circle at 50% 55%, rgba(0, 240, 255, 0.32), transparent 68%)';
-          el.ambientGlow.classList.remove('opacity-30');
-          el.ambientGlow.classList.add('opacity-90');
+            <div id="activity-log" class="space-y-2 max-h-60 overflow-y-auto pr-1 font-mono text-xs">
+                <div class="text-slate-500 italic py-4 text-center">Đang khởi tạo hệ thống giám sát báo khách...</div>
+            </div>
+        </section>
+    </main>
 
-          el.carChassis.classList.add('car-running-vibration');
-          el.windStreams.classList.remove('opacity-0');
-          el.windStreams.classList.add('opacity-100');
+    <!-- Chân trang -->
+    <footer class="relative z-10 border-t border-white/[0.06] bg-[#04070f]/85 py-4 text-center font-mono text-[11px] text-slate-500">
+        IOT SMART DOORBELL MONITOR &bull; FIREBASE REALTIME DATABASE &bull; WEB AUDIO API
+    </footer>
 
-          // Đèn pha bật sáng, đèn phanh tắt
-          el.headlightCone.classList.remove('opacity-0');
-          el.headlightCone.classList.add('opacity-100');
-          el.headlightLed.setAttribute('fill', '#00f0ff');
-          el.headlightLed.setAttribute('filter', 'url(#neonBlur)');
+    <!-- Mã JavaScript xử lý Firebase GET, Auto-Polling 2s, Web Audio API & Nhật ký -->
+    <script>
+        // Đường dẫn Firebase Realtime Database
+        const FIREBASE_URL = "https://haha999-2f1dd-default-rtdb.asia-southeast1.firebasedatabase.app/led.json";
+        const POLL_INTERVAL_MS = 2000;
 
-          el.taillightCone.classList.remove('opacity-100');
-          el.taillightCone.classList.add('opacity-0');
-          el.taillightLed.setAttribute('fill', '#4c0519');
-          el.taillightLed.removeAttribute('filter');
+        // Biến trạng thái hệ thống
+        let previousVisitorState = null; // null (chưa nhận lần nào) | true | false
+        let isAutoPolling = true;
+        let pollingTimer = null;
+        let isSoundEnabled = true;
+        let audioCtx = null;
 
-          // Viền Neon & Gầm xe Cyan
-          el.bodyNeonTrim.setAttribute('stroke', '#00f0ff');
-          el.underglowShadow.setAttribute('fill', '#00f0ff');
-          el.underglowShadow.setAttribute('opacity', '0.45');
-
-          // Bánh xe quay tốc độ cao & mặt đường chuyển động
-          el.rearWheelRing.setAttribute('stroke', '#00f0ff');
-          el.frontWheelRing.setAttribute('stroke', '#00f0ff');
-          el.rearWheelSpokes.classList.add('animate-spin-fast');
-          el.frontWheelSpokes.classList.add('animate-spin-fast');
-          el.roadDashes.classList.add('animate-road-move');
-          el.roadDashes.setAttribute('stroke', '#00f0ff');
-          el.roadDashes.setAttribute('stroke-opacity', '0.45');
-
-        } else {
-          // === TRẠNG THÁI DỪNG (FALSE - CRIMSON NEON) ===
-          el.mainHudCard.style.setProperty('--accent-color', '#ff2a5f');
-
-          el.payloadValue.textContent = 'false';
-          el.payloadValue.className = 'font-mono text-xs sm:text-sm font-bold text-rose-400';
-
-          el.statusPill.className = 'px-4 py-1 rounded-full border border-rose-500/60 bg-rose-950/70 flex items-center gap-2.5 shadow-[0_0_20px_rgba(255,42,95,0.28)] transition-all duration-300';
-          el.statusLed.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
-          el.statusLabel.textContent = 'XE ĐÃ DỪNG (STOPPED)';
-          el.statusLabel.className = 'font-display font-bold text-sm sm:text-base tracking-widest uppercase text-rose-300';
-          el.driveModeText.textContent = 'BRAKE LOCKED';
-          el.driveModeText.className = 'text-rose-400';
-
-          // Nút bấm
-          el.btnStop.classList.add('btn-stop-active');
-          el.btnRun.classList.remove('btn-run-active');
-          el.stopIndicator.className = 'w-3.5 h-3.5 rounded-full bg-rose-500 shadow-[0_0_12px_#ff2a5f]';
-          el.runIndicator.className = 'w-3.5 h-3.5 rounded-full bg-cyan-950 border border-cyan-400/40';
-
-          // Hiệu ứng xe SVG
-          el.ambientGlow.style.background = 'radial-gradient(circle at 50% 55%, rgba(255, 42, 95, 0.25), transparent 68%)';
-          el.ambientGlow.classList.remove('opacity-30');
-          el.ambientGlow.classList.add('opacity-80');
-
-          el.carChassis.classList.remove('car-running-vibration');
-          el.windStreams.classList.remove('opacity-100');
-          el.windStreams.classList.add('opacity-0');
-
-          // Đèn pha tắt, đèn phanh đỏ rực
-          el.headlightCone.classList.remove('opacity-100');
-          el.headlightCone.classList.add('opacity-0');
-          el.headlightLed.setAttribute('fill', '#334155');
-          el.headlightLed.removeAttribute('filter');
-
-          el.taillightCone.classList.remove('opacity-0');
-          el.taillightCone.classList.add('opacity-100');
-          el.taillightLed.setAttribute('fill', '#ff2a5f');
-          el.taillightLed.setAttribute('filter', 'url(#neonBlur)');
-
-          // Viền Neon & Gầm xe Đỏ
-          el.bodyNeonTrim.setAttribute('stroke', '#ff2a5f');
-          el.underglowShadow.setAttribute('fill', '#ff2a5f');
-          el.underglowShadow.setAttribute('opacity', '0.35');
-
-          // Bánh xe đứng yên
-          el.rearWheelRing.setAttribute('stroke', '#ff2a5f');
-          el.frontWheelRing.setAttribute('stroke', '#ff2a5f');
-          el.rearWheelSpokes.classList.remove('animate-spin-fast');
-          el.frontWheelSpokes.classList.remove('animate-spin-fast');
-          el.roadDashes.classList.remove('animate-road-move');
-          el.roadDashes.setAttribute('stroke', '#334155');
-          el.roadDashes.setAttribute('stroke-opacity', '1');
-        }
-      }
-
-      /**
-       * Cập nhật trạng thái kết nối mạng trên thanh Telemetry
-       */
-      function setConnectionStatus(status, pingMs = null) {
-        if (status === 'online') {
-          el.connDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
-          el.connText.textContent = 'ONLINE';
-          el.connText.className = 'font-mono text-xs sm:text-sm font-bold text-emerald-400';
-        } else if (status === 'syncing') {
-          el.connDot.className = 'w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping';
-          el.connText.textContent = 'ĐANG GỬI...';
-          el.connText.className = 'font-mono text-xs sm:text-sm font-bold text-cyan-300';
-        } else {
-          el.connDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
-          el.connText.textContent = 'LỖI MẠNG';
-          el.connText.className = 'font-mono text-xs sm:text-sm font-bold text-rose-400';
+        /**
+         * Khởi tạo hoặc mở khóa AudioContext (tuân thủ chính sách Autoplay của trình duyệt)
+         */
+        function unlockAudioContext(showNotice = false) {
+            try {
+                if (!audioCtx) {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    audioCtx = new AudioContextClass();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const banner = document.getElementById('audio-unlock-banner');
+                if (banner) {
+                    banner.classList.add('hidden');
+                }
+                if (showNotice) {
+                    showToast('success', 'Đã kích hoạt âm thanh', 'Chuông Ding-Dong sẵn sàng phát tự động khi phát hiện khách mới.');
+                    addActivityLog('ÂM THANH', 'Người dùng đã kích hoạt AudioContext trình duyệt.');
+                }
+            } catch (err) {
+                console.warn("Trình duyệt không hỗ trợ Web Audio API:", err);
+            }
         }
 
-        if (pingMs !== null) {
-          el.pingValue.textContent = Math.round(pingMs);
+        // Tự động mở khóa AudioContext ngay lần click đầu tiên bất kỳ đâu trên trang
+        document.addEventListener('click', () => {
+            if (!audioCtx || audioCtx.state === 'suspended') {
+                unlockAudioContext(false);
+            }
+        }, { once: true });
+
+        /**
+         * Phát âm thanh chuông cửa Ding-Dong 2 nốt du dương hoàn toàn bằng Web Audio API
+         */
+        function playDoorbellChime() {
+            if (!isSoundEnabled) return;
+
+            try {
+                unlockAudioContext(false);
+                if (!audioCtx) return;
+
+                const now = audioCtx.currentTime;
+
+                // Hàm tạo một nốt chuông có độ ngân mượt mà (sine + harmonic nhẹ)
+                const playNote = (freq, startTime, duration, volume = 0.28) => {
+                    const osc = audioCtx.createOscillator();
+                    const harmonic = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, startTime);
+
+                    harmonic.type = 'triangle';
+                    harmonic.frequency.setValueAtTime(freq * 2, startTime);
+
+                    const harmonicGain = audioCtx.createGain();
+                    harmonicGain.gain.setValueAtTime(0.06, startTime);
+
+                    gain.gain.setValueAtTime(0.001, startTime);
+                    gain.gain.exponentialRampToValueAtTime(volume, startTime + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+                    osc.connect(gain);
+                    harmonic.connect(harmonicGain);
+                    harmonicGain.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    osc.start(startTime);
+                    harmonic.start(startTime);
+                    osc.stop(startTime + duration);
+                    harmonic.stop(startTime + duration);
+                };
+
+                // Giai điệu Ding-Dong: Nốt Mi (E5 - 659.25Hz) -> Nốt Đô (C5 - 523.25Hz)
+                playNote(659.25, now, 0.75, 0.30);
+                playNote(523.25, now + 0.38, 1.15, 0.32);
+
+            } catch (err) {
+                console.warn("Không thể phát âm thanh:", err);
+                addActivityLog('LỖI', `Không thể phát âm thanh: ${err.message}`);
+            }
         }
-      }
 
-      /**
-       * Gửi lệnh điều khiển (true / false) lên Firebase bằng fetch() và phương thức PUT
-       * @param {boolean} stateValue 
-       */
-      async function sendCarCommand(stateValue) {
-        if (isRequestPending) return;
-        isRequestPending = true;
-
-        // Phát âm thanh phản hồi tức thì & cập nhật giao diện lạc quan (Optimistic UI)
-        playSound(stateValue ? 'start' : 'stop');
-        updateVisualState(stateValue);
-        setConnectionStatus('syncing');
-
-        const startTime = performance.now();
-
-        try {
-          const response = await fetch(firebaseUrl, {
-            method: 'PUT',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(stateValue),
-          });
-
-          const elapsed = performance.now() - startTime;
-
-          if (!response.ok) {
-            throw new Error(`HTTP ${response.status} (${response.statusText})`);
-          }
-
-          const confirmedData = await response.json();
-          updateVisualState(Boolean(confirmedData));
-          setConnectionStatus('online', elapsed);
-
-          appendLog(
-            `Đã gửi ${JSON.stringify(stateValue)} → Server phản hồi: ${JSON.stringify(confirmedData)} (${Math.round(elapsed)}ms)`,
-            stateValue ? 'run' : 'stop'
-          );
-        } catch (error) {
-          const elapsed = performance.now() - startTime;
-          setConnectionStatus('error', elapsed);
-          playSound('error');
-          appendLog(`Gửi lệnh thất bại: ${error.message}`, 'error');
-        } finally {
-          isRequestPending = false;
+        /**
+         * Nghe thử chuông ngay lập tức
+         */
+        function testDoorbellSound() {
+            unlockAudioContext(false);
+            if (!isSoundEnabled) {
+                showToast('error', 'Âm thanh đang tắt', 'Vui lòng bật lại nút âm thanh trước khi nghe thử chuông.');
+                return;
+            }
+            playDoorbellChime();
+            addActivityLog('ÂM THANH', 'Phát thử giai điệu chuông cửa Ding-Dong.');
+            showToast('success', 'Đang phát thử chuông', 'Giai điệu Ding-Dong 2 nốt đã được phát.');
         }
-      }
 
-      /**
-       * Đồng bộ trạng thái hiện tại từ Firebase khi mở trang hoặc bấm nút Đồng Bộ (GET)
-       */
-      async function fetchCurrentState() {
-        el.syncIcon.classList.add('animate-spin');
-        setConnectionStatus('syncing');
-        const startTime = performance.now();
+        /**
+         * Bật / Tắt âm thanh (Mute / Unmute)
+         */
+        function toggleSound() {
+            isSoundEnabled = !isSoundEnabled;
+            const btn = document.getElementById('toggle-sound-btn');
+            const iconBox = document.getElementById('sound-icon-box');
+            const icon = document.getElementById('sound-status-icon');
 
-        try {
-          const response = await fetch(firebaseUrl, {
-            method: 'GET',
-            headers: {
-              'Accept': 'application/json',
-            },
-          });
-
-          const elapsed = performance.now() - startTime;
-
-          if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
-          }
-
-          const data = await response.json();
-          const normalizedState = Boolean(data);
-
-          updateVisualState(normalizedState);
-          setConnectionStatus('online', elapsed);
-          appendLog(
-            `Đồng bộ thành công từ Firebase: ${JSON.stringify(data)} → Trạng thái: ${normalizedState ? 'CHẠY' : 'DỪNG'} (${Math.round(elapsed)}ms)`,
-            'sync'
-          );
-        } catch (error) {
-          setConnectionStatus('error');
-          appendLog(`Không thể đọc dữ liệu từ Firebase: ${error.message}`, 'error');
-        } finally {
-          setTimeout(() => {
-            el.syncIcon.classList.remove('animate-spin');
-          }, 400);
+            if (isSoundEnabled) {
+                unlockAudioContext(false);
+                btn.textContent = 'ĐANG BẬT';
+                btn.className = 'px-3.5 py-1.5 rounded-full font-mono text-[11px] font-bold border transition active:scale-95 bg-emerald-500/20 text-emerald-300 border-emerald-400/50';
+                iconBox.className = 'w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 flex items-center justify-center transition-colors';
+                icon.className = 'fa-solid fa-volume-high text-sm';
+                addActivityLog('ÂM THANH', 'Đã BẬT âm thanh thông báo báo khách.');
+                showToast('success', 'Đã bật âm thanh', 'Chuông sẽ kêu tự động khi phát hiện khách mới.');
+            } else {
+                btn.textContent = 'ĐÃ TẮT';
+                btn.className = 'px-3.5 py-1.5 rounded-full font-mono text-[11px] font-bold border transition active:scale-95 bg-rose-500/15 text-rose-300 border-rose-400/40';
+                iconBox.className = 'w-8 h-8 rounded-lg bg-rose-500/15 text-rose-400 border border-rose-500/25 flex items-center justify-center transition-colors';
+                icon.className = 'fa-solid fa-volume-xmark text-sm';
+                addActivityLog('ÂM THANH', 'Đã TẮT tiếng (Mute) thông báo báo khách.');
+                showToast('info', 'Đã tắt âm thanh', 'Hệ thống vẫn theo dõi trực tuyến nhưng không phát chuông.');
+            }
         }
-      }
 
-      // === ĐĂNG KÝ SỰ KIỆN TƯƠNG TÁC ===
-
-      // Nút CHẠY (true)
-      el.btnRun.addEventListener('click', () => {
-        sendCarCommand(true);
-      });
-
-      // Nút DỪNG (false)
-      el.btnStop.addEventListener('click', () => {
-        sendCarCommand(false);
-      });
-
-      // Nút Đồng bộ thủ công
-      el.btnSync.addEventListener('click', () => {
-        playSound('click');
-        fetchCurrentState();
-      });
-
-      // Nút Bật/Tắt Âm thanh
-      el.btnSound.addEventListener('click', () => {
-        soundEnabled = !soundEnabled;
-        if (soundEnabled) {
-          el.iconSoundOn.classList.remove('hidden');
-          el.iconSoundOff.classList.add('hidden');
-          el.btnSound.classList.add('text-cyan-400');
-          playSound('click');
-        } else {
-          el.iconSoundOn.classList.add('hidden');
-          el.iconSoundOff.classList.remove('hidden');
-          el.btnSound.classList.remove('text-cyan-400');
+        /**
+         * Chuẩn hóa dữ liệu nhận về từ Firebase (hỗ trợ boolean true/false, chuỗi "true"/"false", số 1/0)
+         */
+        function normalizeVisitorBoolean(rawData) {
+            if (typeof rawData === 'boolean') return rawData;
+            if (typeof rawData === 'number') return rawData === 1;
+            if (typeof rawData === 'string') {
+                const cleaned = rawData.trim().toLowerCase();
+                if (cleaned === 'true' || cleaned === '1') return true;
+                if (cleaned === 'false' || cleaned === '0') return false;
+            }
+            return null;
         }
-      });
 
-      // Nút Mở/Đóng ngăn Cài đặt URL
-      el.btnSettings.addEventListener('click', () => {
-        playSound('click');
-        el.settingsDrawer.classList.toggle('hidden');
-      });
+        /**
+         * Hiển thị thông báo nổi (Toast Notification)
+         */
+        function showToast(type, title, message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
 
-      // Lưu URL mới
-      el.btnSaveUrl.addEventListener('click', () => {
-        const newUrl = el.urlInput.value.trim();
-        if (!newUrl) return;
-        firebaseUrl = newUrl;
-        localStorage.setItem('nexus_firebase_url', firebaseUrl);
-        playSound('click');
-        appendLog(`Đã cập nhật Endpoint: ${firebaseUrl}`, 'info');
-        el.settingsDrawer.classList.add('hidden');
-        fetchCurrentState();
-      });
+            let style = 'border-sky-500/40 bg-[#081224]/95 text-sky-100';
+            let icon = 'fa-circle-info text-sky-400';
 
-      // Khôi phục URL mặc định
-      el.btnResetUrl.addEventListener('click', () => {
-        firebaseUrl = DEFAULT_FIREBASE_URL;
-        el.urlInput.value = firebaseUrl;
-        localStorage.removeItem('nexus_firebase_url');
-        playSound('click');
-        appendLog('Đã khôi phục Firebase Endpoint mặc định.', 'info');
-        fetchCurrentState();
-      });
+            if (type === 'success') {
+                style = 'border-emerald-500/45 bg-[#071c19]/95 text-emerald-100';
+                icon = 'fa-circle-check text-emerald-400';
+            } else if (type === 'error') {
+                style = 'border-rose-500/45 bg-[#1e0b13]/95 text-rose-100';
+                icon = 'fa-triangle-exclamation text-rose-400';
+            } else if (type === 'visitor') {
+                style = 'border-amber-400/55 bg-[#1f1606]/95 text-amber-100';
+                icon = 'fa-bell text-amber-300';
+            }
 
-      // Xóa nhật ký log
-      el.btnClearLog.addEventListener('click', () => {
-        el.commandLog.innerHTML = '<div class="text-slate-500">[SYSTEM] Đã làm sạch nhật ký.</div>';
-      });
+            toast.className = `pointer-events-auto flex items-start space-x-3 p-3.5 rounded-2xl border backdrop-blur-xl shadow-2xl transition-all duration-300 transform translate-x-8 opacity-0 ${style}`;
+            toast.innerHTML = `
+                <i class="fa-solid ${icon} text-base mt-0.5 shrink-0"></i>
+                <div class="flex-grow min-w-0">
+                    <p class="text-xs font-bold tracking-wide">${title}</p>
+                    <p class="text-[11px] opacity-85 mt-0.5 leading-snug break-words">${message}</p>
+                </div>
+            `;
 
-      // Hỗ trợ điều khiển nhanh bằng bàn phím (W / Mũi tên lên = Chạy, S / Mũi tên xuống = Dừng, Space = Đảo)
-      window.addEventListener('keydown', (e) => {
-        if (document.activeElement === el.urlInput) return;
+            container.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.remove('translate-x-8', 'opacity-0'));
 
-        if (e.code === 'KeyW' || e.code === 'ArrowUp') {
-          e.preventDefault();
-          sendCarCommand(true);
-        } else if (e.code === 'KeyS' || e.code === 'ArrowDown') {
-          e.preventDefault();
-          sendCarCommand(false);
-        } else if (e.code === 'Space') {
-          e.preventDefault();
-          sendCarCommand(!currentCarState);
+            setTimeout(() => {
+                toast.classList.add('translate-x-8', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
         }
-      });
 
-      // Khởi chạy đồng bộ trạng thái ban đầu khi tải trang
-      window.addEventListener('DOMContentLoaded', () => {
-        fetchCurrentState();
-      });
-    })();
-  </script>
+        /**
+         * Sao chép URL Firebase vào bộ nhớ tạm
+         */
+        function copyFirebaseUrl() {
+            const copyIcon = document.getElementById('copy-icon');
+            const copyText = document.getElementById('copy-text');
+
+            const onDone = () => {
+                copyText.textContent = 'Đã chép';
+                copyIcon.className = 'fa-solid fa-check';
+                showToast('success', 'Đã sao chép URL', 'Đường dẫn Firebase đã được sao chép vào clipboard.');
+                setTimeout(() => {
+                    copyText.textContent = 'Copy';
+                    copyIcon.className = 'fa-regular fa-copy';
+                }, 2000);
+            };
+
+            const textarea = document.createElement('textarea');
+            textarea.value = FIREBASE_URL;
+            textarea.style.position = 'fixed';
+            textarea.style.left = '-9999px';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                onDone();
+            } catch (e) {
+                if (navigator.clipboard) navigator.clipboard.writeText(FIREBASE_URL).then(onDone);
+            } finally {
+                document.body.removeChild(textarea);
+            }
+        }
+
+        /**
+         * Cập nhật trạng thái kết nối trực tuyến trên Header
+         */
+        function setConnectionStatus(state) {
+            const dot = document.getElementById('connection-dot');
+            const ping = document.getElementById('connection-ping');
+            const text = document.getElementById('connection-text');
+            const headerDot = document.getElementById('header-badge-dot');
+
+            if (state === 'online') {
+                dot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400';
+                ping.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75';
+                text.textContent = 'TRỰC TUYẾN';
+                text.className = 'font-mono text-[10px] sm:text-xs font-bold tracking-wide text-emerald-300';
+                headerDot.className = 'absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#070b17]';
+            } else if (state === 'loading') {
+                dot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-sky-400';
+                ping.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75';
+                text.textContent = 'ĐANG ĐỒNG BỘ...';
+                text.className = 'font-mono text-[10px] sm:text-xs font-bold tracking-wide text-sky-300';
+                headerDot.className = 'absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-sky-400 border-2 border-[#070b17]';
+            } else {
+                dot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500';
+                ping.className = 'hidden';
+                text.textContent = 'LỖI KẾT NỐI';
+                text.className = 'font-mono text-[10px] sm:text-xs font-bold tracking-wide text-rose-400';
+                headerDot.className = 'absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-500 border-2 border-[#070b17]';
+            }
+        }
+
+        /**
+         * Ghi lại sự kiện vào bảng Nhật ký hoạt động (Activity Log)
+         */
+        function addActivityLog(type, message) {
+            const logContainer = document.getElementById('activity-log');
+            if (logContainer.querySelector('.italic')) {
+                logContainer.innerHTML = '';
+            }
+
+            const timeStr = new Date().toLocaleTimeString('vi-VN');
+            let badgeStyle = 'bg-slate-800 text-slate-300 border-slate-700';
+
+            if (type === 'KHÁCH ĐẾN') badgeStyle = 'bg-emerald-500/20 text-emerald-300 border-emerald-400/45';
+            if (type === 'HẾT KHÁCH') badgeStyle = 'bg-sky-500/20 text-sky-300 border-sky-400/40';
+            if (type === 'ÂM THANH') badgeStyle = 'bg-amber-500/20 text-amber-300 border-amber-400/40';
+            if (type === 'LỖI') badgeStyle = 'bg-rose-500/20 text-rose-300 border-rose-400/45';
+
+            const entry = document.createElement('div');
+            entry.className = 'flex items-start sm:items-center justify-between gap-2 p-3 rounded-xl bg-[#070b16]/90 border border-white/[0.06] text-slate-300 hover:border-white/15 transition';
+            entry.innerHTML = `
+                <div class="flex items-center space-x-2.5 min-w-0">
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold border ${badgeStyle} shrink-0">${type}</span>
+                    <span class="text-slate-200 break-words">${message}</span>
+                </div>
+                <span class="text-[11px] text-slate-500 shrink-0">${timeStr}</span>
+            `;
+
+            logContainer.prepend(entry);
+            if (logContainer.children.length > 35) {
+                logContainer.removeChild(logContainer.lastChild);
+            }
+        }
+
+        function clearLogs() {
+            document.getElementById('activity-log').innerHTML =
+                '<div class="text-slate-500 italic py-4 text-center">Đã xóa nhật ký. Sẵn sàng ghi nhận sự kiện mới...</div>';
+        }
+
+        /**
+         * Phân tích lỗi mạng hoặc Firebase Rules (401/403)
+         */
+        function formatFirebaseError(error) {
+            if (error.message.includes('401') || error.message.includes('403')) {
+                return `Lỗi phân quyền Firebase Rules (${error.message}). Hãy kiểm tra quyền ".read" trong Realtime Database.`;
+            }
+            if (error.name === 'TypeError' && error.message.includes('Failed to fetch')) {
+                return `Mất kết nối mạng hoặc bị chặn CORS. Vui lòng kiểm tra Internet.`;
+            }
+            return error.message;
+        }
+
+        /**
+         * Cập nhật toàn bộ giao diện theo trạng thái boolean true (CÓ KHÁCH) / false (KHÔNG CÓ KHÁCH)
+         */
+        function updateVisitorUI(isVisitorPresent, rawData) {
+            const glowTop = document.getElementById('ambient-glow-top');
+            const glowBottom = document.getElementById('ambient-glow-bottom');
+            const topAccent = document.getElementById('hero-top-accent');
+
+            const badge = document.getElementById('status-badge');
+            const badgeIcon = document.getElementById('status-badge-icon');
+            const badgeText = document.getElementById('status-badge-text');
+            const rawBadge = document.getElementById('raw-json-badge');
+
+            const radarWaves = document.getElementById('radar-waves-container');
+            const radarSweep = document.getElementById('radar-sweep-cone');
+            const coreCircle = document.getElementById('sensor-core-circle');
+            const bellWrapper = document.getElementById('bell-icon-wrapper');
+
+            const title = document.getElementById('main-status-title');
+            const desc = document.getElementById('main-status-desc');
+
+            rawBadge.textContent = JSON.stringify(rawData);
+
+            if (isVisitorPresent === true) {
+                // TRẠNG THÁI: CÓ KHÁCH (true)
+                glowTop.className = 'pointer-events-none fixed -top-40 left-1/2 -translate-x-1/2 w-[820px] h-[440px] rounded-full blur-[135px] opacity-35 bg-emerald-500 transition-colors duration-700 z-0';
+                glowBottom.className = 'pointer-events-none fixed -bottom-48 right-10 w-[560px] h-[380px] rounded-full blur-[135px] opacity-25 bg-amber-500 transition-colors duration-700 z-0';
+                topAccent.className = 'absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-emerald-400 to-transparent transition-colors duration-500';
+
+                badge.className = 'inline-flex items-center gap-2 font-mono text-xs font-bold px-3.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/60 text-emerald-200 shadow-lg shadow-emerald-500/20 transition-all duration-300';
+                badgeIcon.className = 'fa-solid fa-bell animate-pulse';
+                badgeText.textContent = 'ĐANG PHÁT HIỆN';
+                rawBadge.className = 'px-2.5 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-bold';
+
+                radarWaves.classList.remove('hidden');
+                radarSweep.classList.remove('hidden');
+                coreCircle.className = 'relative w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-emerald-950/50 border-2 border-emerald-400 shadow-[0_0_55px_rgba(16,185,129,0.45)] flex items-center justify-center transition-all duration-500 overflow-hidden';
+                bellWrapper.className = 'relative z-10 text-emerald-300 bell-ringing transition-colors duration-500';
+
+                title.textContent = 'CÓ KHÁCH';
+                title.className = 'mt-6 text-3xl sm:text-5xl font-extrabold tracking-tight text-emerald-300 text-center drop-shadow-[0_0_18px_rgba(16,185,129,0.55)] transition-colors duration-300';
+                desc.textContent = 'Cảm biến vừa phát hiện có khách trước cửa! Hệ thống đang hiển thị cảnh báo trực tuyến.';
+            } else {
+                // TRẠNG THÁI: KHÔNG CÓ KHÁCH (false)
+                glowTop.className = 'pointer-events-none fixed -top-40 left-1/2 -translate-x-1/2 w-[820px] h-[440px] rounded-full blur-[135px] opacity-20 bg-sky-700 transition-colors duration-700 z-0';
+                glowBottom.className = 'pointer-events-none fixed -bottom-48 right-10 w-[560px] h-[380px] rounded-full blur-[135px] opacity-20 bg-slate-800 transition-colors duration-700 z-0';
+                topAccent.className = 'absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-sky-500/70 to-transparent transition-colors duration-500';
+
+                badge.className = 'inline-flex items-center gap-2 font-mono text-xs font-bold px-3.5 py-1 rounded-full bg-slate-800/90 border border-slate-600/60 text-sky-200 transition-all duration-300';
+                badgeIcon.className = 'fa-solid fa-satellite-dish';
+                badgeText.textContent = 'CHỜ TÍN HIỆU';
+                rawBadge.className = 'px-2.5 py-0.5 rounded-md bg-slate-900 border border-white/10 text-sky-300 font-bold';
+
+                radarWaves.classList.add('hidden');
+                radarSweep.classList.add('hidden');
+                coreCircle.className = 'relative w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-[#070d1d] border-2 border-slate-700/80 shadow-2xl flex items-center justify-center transition-all duration-500 overflow-hidden';
+                bellWrapper.className = 'relative z-10 text-slate-400 transition-colors duration-500';
+
+                title.textContent = 'KHÔNG CÓ KHÁCH';
+                title.className = 'mt-6 text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-200 text-center transition-colors duration-300';
+                desc.textContent = 'Khu vực cửa đang yên tĩnh. Hệ thống vẫn liên tục giám sát tín hiệu mới từ Firebase mỗi 2 giây.';
+            }
+        }
+
+        /**
+         * Gọi fetch() GET lấy dữ liệu từ Firebase và xử lý chuyển đổi trạng thái + âm thanh
+         */
+        async function checkSensorStatus(isManual = false) {
+            const refreshIcon = document.getElementById('refresh-icon');
+            if (isManual) {
+                refreshIcon.classList.add('fa-spin');
+                setConnectionStatus('loading');
+            }
+
+            try {
+                const response = await fetch(FIREBASE_URL, {
+                    method: 'GET',
+                    headers: { 'Accept': 'application/json' },
+                    cache: 'no-store'
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                const rawData = await response.json();
+                const currentState = normalizeVisitorBoolean(rawData);
+
+                setConnectionStatus('online');
+                const nowStr = new Date().toLocaleTimeString('vi-VN');
+                document.getElementById('last-updated').textContent = nowStr;
+
+                if (currentState !== null) {
+                    updateVisitorUI(currentState, rawData);
+
+                    // Khi trạng thái chuyển từ false -> true (phát hiện khách mới)
+                    if (previousVisitorState === false && currentState === true) {
+                        document.getElementById('last-detected').textContent = nowStr;
+                        playDoorbellChime();
+                        showToast('visitor', 'CÓ KHÁCH ĐẾN!', 'Cảm biến vừa chuyển sang trạng thái true — Đã phát chuông thông báo.');
+                        addActivityLog('KHÁCH ĐẾN', `Phát hiện khách mới! (JSON: ${JSON.stringify(rawData)})`);
+                        if (isSoundEnabled) {
+                            addActivityLog('ÂM THANH', 'Tự động phát chuông Ding-Dong báo khách.');
+                        }
+                    } else if (previousVisitorState === true && currentState === false) {
+                        addActivityLog('HẾT KHÁCH', `Tín hiệu trở về trạng thái chờ. (JSON: ${JSON.stringify(rawData)})`);
+                    } else if (previousVisitorState === null) {
+                        // Lần đọc đầu tiên khi mở trang
+                        if (currentState === true) {
+                            document.getElementById('last-detected').textContent = nowStr;
+                            addActivityLog('KHÁCH ĐẾN', `Đồng bộ ban đầu: Hiện đang CÓ KHÁCH (${JSON.stringify(rawData)}).`);
+                        } else {
+                            addActivityLog('HẾT KHÁCH', `Đồng bộ ban đầu: Hiện KHÔNG CÓ KHÁCH (${JSON.stringify(rawData)}).`);
+                        }
+                    }
+
+                    previousVisitorState = currentState;
+                } else {
+                    addActivityLog('LỖI', `Dữ liệu nhận về không hợp lệ: ${JSON.stringify(rawData)}`);
+                }
+
+            } catch (error) {
+                console.error('Lỗi fetch GET Firebase:', error);
+                setConnectionStatus('error');
+                const friendlyErr = formatFirebaseError(error);
+                if (isManual) {
+                    showToast('error', 'Không thể đọc dữ liệu', friendlyErr);
+                }
+                addActivityLog('LỖI', friendlyErr);
+            } finally {
+                if (isManual) {
+                    refreshIcon.classList.remove('fa-spin');
+                }
+            }
+        }
+
+        /**
+         * Bật / Tắt chế độ Auto-Polling 2 giây
+         */
+        function toggleAutoPolling() {
+            isAutoPolling = !isAutoPolling;
+            const btn = document.getElementById('toggle-polling-btn');
+
+            if (isAutoPolling) {
+                btn.textContent = 'BẬT';
+                btn.className = 'px-3.5 py-1.5 rounded-full font-mono text-[11px] font-bold border transition active:scale-95 bg-emerald-500/20 text-emerald-300 border-emerald-400/50';
+                startPollingLoop();
+                showToast('success', 'Đã bật tự động đồng bộ', 'Hệ thống sẽ tự kiểm tra Firebase mỗi 2 giây.');
+            } else {
+                btn.textContent = 'TẮT';
+                btn.className = 'px-3.5 py-1.5 rounded-full font-mono text-[11px] font-bold border transition active:scale-95 bg-slate-800 text-slate-400 border-slate-600';
+                if (pollingTimer) clearInterval(pollingTimer);
+                showToast('info', 'Đã tạm dừng tự động đồng bộ', 'Bạn vẫn có thể nhấn "Kiểm tra ngay" để cập nhật thủ công.');
+            }
+        }
+
+        function startPollingLoop() {
+            if (pollingTimer) clearInterval(pollingTimer);
+            pollingTimer = setInterval(() => {
+                if (isAutoPolling) {
+                    checkSensorStatus(false);
+                }
+            }, POLL_INTERVAL_MS);
+        }
+
+        // Khởi chạy ngay khi tải trang xong
+        window.addEventListener('DOMContentLoaded', () => {
+            checkSensorStatus(false);
+            startPollingLoop();
+        });
+    </script>
 </body>
 </html>
