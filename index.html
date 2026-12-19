@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hệ Thống Báo Khách Thông Minh IoT</title>
+    <title>Hệ Thống Báo Cháy Thông Minh IoT</title>
     <!-- Tải Tailwind CSS qua CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Tải Font Awesome 6 qua CDN -->
@@ -34,21 +34,21 @@
 
         /* Hiệu ứng kính mờ cao cấp (Glassmorphism) */
         .glass-panel {
-            background: rgba(12, 18, 33, 0.74);
+            background: rgba(12, 18, 33, 0.76);
             backdrop-filter: blur(18px);
             -webkit-backdrop-filter: blur(18px);
             border: 1px solid rgba(255, 255, 255, 0.08);
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.08);
         }
 
-        /* Hiệu ứng sóng radar lan tỏa khi CÓ KHÁCH (true) */
-        @keyframes radarWave {
+        /* Hiệu ứng sóng radar cảnh báo đỏ lan tỏa khi CÓ LỬA (true) */
+        @keyframes fireRadarWave {
             0% {
                 transform: scale(0.45);
-                opacity: 0.85;
+                opacity: 0.9;
             }
             100% {
-                transform: scale(1.9);
+                transform: scale(1.95);
                 opacity: 0;
             }
         }
@@ -56,38 +56,51 @@
             position: absolute;
             inset: 0;
             border-radius: 9999px;
-            border: 2px solid rgba(16, 185, 129, 0.75);
-            animation: radarWave 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+            border: 2.5px solid rgba(244, 63, 94, 0.85);
+            box-shadow: 0 0 18px rgba(249, 115, 22, 0.45);
+            animation: fireRadarWave 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
         }
         .radar-ring-2 {
-            animation-delay: 0.7s;
+            border-color: rgba(249, 115, 22, 0.8);
+            animation-delay: 0.6s;
         }
         .radar-ring-3 {
-            animation-delay: 1.4s;
+            border-color: rgba(239, 68, 68, 0.75);
+            animation-delay: 1.2s;
         }
 
-        /* Hiệu ứng chuông cửa rung lắc khi phát hiện khách */
-        @keyframes bellRing {
-            0%, 100% { transform: rotate(0deg); }
-            12% { transform: rotate(18deg); }
-            24% { transform: rotate(-16deg); }
-            36% { transform: rotate(12deg); }
-            48% { transform: rotate(-10deg); }
-            60% { transform: rotate(6deg); }
-            72% { transform: rotate(-4deg); }
+        /* Hiệu ứng ngọn lửa bập bùng khi báo cháy */
+        @keyframes flameFlicker {
+            0%, 100% { transform: scale(1) translateY(0); filter: drop-shadow(0 0 14px rgba(249, 115, 22, 0.8)); }
+            25% { transform: scale(1.06, 0.96) translateY(-2px); filter: drop-shadow(0 0 22px rgba(239, 68, 68, 0.95)); }
+            50% { transform: scale(0.97, 1.08) translateY(-4px); filter: drop-shadow(0 0 18px rgba(245, 158, 11, 0.85)); }
+            75% { transform: scale(1.04, 0.98) translateY(-1px); filter: drop-shadow(0 0 20px rgba(244, 63, 94, 0.9)); }
         }
-        .bell-ringing {
-            transform-origin: top center;
-            animation: bellRing 1.3s ease-in-out infinite;
+        .flame-active {
+            transform-origin: center bottom;
+            animation: flameFlicker 0.65s ease-in-out infinite;
         }
 
-        /* Hiệu ứng quét tia radar xoay tròn nhẹ */
+        /* Hiệu ứng chớp cảnh báo đỏ khẩn cấp (red alert pulse) */
+        @keyframes redAlertPulse {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.15), 0 20px 50px rgba(0, 0, 0, 0.58), inset 0 0 0 1px rgba(244, 63, 94, 0.55);
+            }
+            50% {
+                box-shadow: 0 0 42px 4px rgba(239, 68, 68, 0.35), 0 20px 50px rgba(0, 0, 0, 0.58), inset 0 0 0 1.5px rgba(249, 115, 22, 0.9);
+            }
+        }
+        .red-alert-card {
+            animation: redAlertPulse 1.2s ease-in-out infinite;
+        }
+
+        /* Hiệu ứng quét tia radar xoay tròn nhanh khi báo cháy */
         @keyframes sweepRotate {
             from { transform: rotate(0deg); }
             to { transform: rotate(360deg); }
         }
         .radar-sweep {
-            animation: sweepRotate 3.5s linear infinite;
+            animation: sweepRotate 1.8s linear infinite;
         }
 
         /* Thanh cuộn tinh gọn */
@@ -108,11 +121,11 @@
         }
     </style>
 </head>
-<body class="bg-[#050811] text-slate-100 min-h-screen flex flex-col justify-between selection:bg-emerald-500 selection:text-slate-950 relative overflow-x-hidden cyber-grid">
+<body class="bg-[#050811] text-slate-100 min-h-screen flex flex-col justify-between selection:bg-rose-500 selection:text-white relative overflow-x-hidden cyber-grid">
 
-    <!-- Luồng ánh sáng nền Ambient Glow động chuyển màu Emerald (Có khách) / Slate-Blue (Không có khách) -->
-    <div id="ambient-glow-top" class="pointer-events-none fixed -top-40 left-1/2 -translate-x-1/2 w-[820px] h-[440px] rounded-full blur-[135px] opacity-25 bg-sky-600 transition-colors duration-700 z-0"></div>
-    <div id="ambient-glow-bottom" class="pointer-events-none fixed -bottom-48 right-10 w-[560px] h-[380px] rounded-full blur-[135px] opacity-20 bg-slate-700 transition-colors duration-700 z-0"></div>
+    <!-- Luồng ánh sáng nền Ambient Glow động chuyển màu Đỏ/Cam (Có lửa) / Xanh ngọc/Xanh dương (An toàn) -->
+    <div id="ambient-glow-top" class="pointer-events-none fixed -top-40 left-1/2 -translate-x-1/2 w-[880px] h-[460px] rounded-full blur-[140px] opacity-25 bg-emerald-600 transition-colors duration-700 z-0"></div>
+    <div id="ambient-glow-bottom" class="pointer-events-none fixed -bottom-48 right-10 w-[580px] h-[400px] rounded-full blur-[140px] opacity-20 bg-cyan-700 transition-colors duration-700 z-0"></div>
 
     <!-- Thông báo nổi (Toast Notification) -->
     <div id="toast-container" class="fixed top-20 right-4 sm:right-6 z-50 flex flex-col gap-2.5 pointer-events-none max-w-sm w-full"></div>
@@ -121,20 +134,20 @@
     <header class="border-b border-white/[0.07] bg-[#070b17]/85 backdrop-blur-xl sticky top-0 z-30">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-3">
             <div class="flex items-center space-x-3.5 min-w-0">
-                <div class="relative w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center bg-gradient-to-br from-emerald-500/20 to-sky-500/15 border border-emerald-400/30 rounded-xl text-emerald-300 shadow-lg shadow-emerald-500/10 shrink-0">
-                    <i class="fa-solid fa-bell text-lg"></i>
+                <div id="header-icon-box" class="relative w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center bg-gradient-to-br from-rose-500/20 to-amber-500/15 border border-rose-400/35 rounded-xl text-rose-400 shadow-lg shadow-rose-500/10 shrink-0 transition-colors">
+                    <i class="fa-solid fa-fire-flame-curved text-lg"></i>
                     <span id="header-badge-dot" class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-[#070b17]"></span>
                 </div>
                 <div class="min-w-0">
                     <div class="flex items-center space-x-2">
                         <h1 class="text-sm sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-100 to-slate-400 bg-clip-text text-transparent truncate">
-                            Hệ Thống Báo Khách Thông Minh IoT
+                            Hệ Thống Báo Cháy Thông Minh IoT
                         </h1>
-                        <span class="hidden md:inline-block font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
-                            LIVE SENSOR
+                        <span id="header-live-tag" class="hidden md:inline-block font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
+                            FIRE MONITOR
                         </span>
                     </div>
-                    <p class="text-[11px] sm:text-xs text-slate-400 hidden sm:block">Giám sát phát hiện khách trực tiếp qua Firebase Realtime Database</p>
+                    <p class="text-[11px] sm:text-xs text-slate-400 hidden sm:block">Cảnh báo hỏa hoạn trực tiếp qua Firebase Realtime Database & Còi Cứu Hoả</p>
                 </div>
             </div>
 
@@ -152,49 +165,49 @@
     <!-- Nội dung chính -->
     <main class="relative z-10 flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6 sm:gap-8">
 
-        <!-- Cảnh báo mở khóa AudioContext (tự động ẩn khi người dùng click vào trang hoặc bấm nút kích hoạt) -->
-        <div id="audio-unlock-banner" class="glass-panel rounded-2xl px-4 py-3 border border-amber-400/35 bg-amber-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <!-- Banner mở khóa AudioContext (tự động ẩn khi người dùng click vào trang hoặc bấm nút kích hoạt) -->
+        <div id="audio-unlock-banner" class="glass-panel rounded-2xl px-4 py-3 border border-amber-400/40 bg-amber-950/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex items-center space-x-3">
                 <div class="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-300 flex items-center justify-center shrink-0">
-                    <i class="fa-solid fa-volume-high"></i>
+                    <i class="fa-solid fa-bullhorn"></i>
                 </div>
                 <p class="text-xs sm:text-sm text-amber-100/90">
-                    Trình duyệt yêu cầu một thao tác chạm để cho phép tự động phát chuông <span class="font-mono font-bold text-amber-300">Ding-Dong</span> khi có khách.
+                    Trình duyệt chặn tự động phát âm thanh. Nhấn nút bên cạnh để cho phép <span class="font-mono font-bold text-amber-300">Còi Cứu Hoả</span> hú ngay khi phát hiện lửa.
                 </p>
             </div>
-            <button onclick="unlockAudioContext(true)" class="inline-flex items-center justify-center space-x-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition active:scale-95 shrink-0">
+            <button onclick="unlockAudioContext(true)" class="inline-flex items-center justify-center space-x-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition active:scale-95 shrink-0 shadow-lg shadow-amber-500/20">
                 <i class="fa-solid fa-unlock-keyhole"></i>
                 <span>Kích hoạt âm thanh</span>
             </button>
         </div>
 
-        <!-- Khu vực Chính: Mô phỏng Radar / Chuông cửa (Trái) & Bảng Điều Khiển Đồng Bộ (Phải) -->
+        <!-- Khu vực Chính: Mô phỏng Radar / Ngọn lửa (Trái) & Bảng Điều Khiển (Phải) -->
         <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
 
-            <!-- Cột trái (7/12): Hiển thị trạng thái CÓ KHÁCH / KHÔNG CÓ KHÁCH kèm Radar & Chuông SVG -->
-            <div class="lg:col-span-7 glass-panel rounded-3xl p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden">
+            <!-- Cột trái (7/12): Hiển thị trạng thái CÓ LỬA! / KHÔNG CÓ LỬA kèm Radar & Ngọn lửa SVG -->
+            <div id="hero-status-card" class="lg:col-span-7 glass-panel rounded-3xl p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden transition-all duration-500">
                 <!-- Đường viền ánh sáng trên đỉnh thẻ -->
-                <div id="hero-top-accent" class="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-sky-500 to-transparent transition-colors duration-500"></div>
+                <div id="hero-top-accent" class="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-transparent via-emerald-400 to-transparent transition-colors duration-500"></div>
 
                 <!-- Huy hiệu trạng thái nhỏ phía trên -->
                 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-                    <span id="status-badge" class="inline-flex items-center gap-2 font-mono text-xs font-bold px-3 py-1 rounded-full bg-slate-800/90 border border-slate-600/50 text-slate-300 transition-all duration-300">
-                        <i id="status-badge-icon" class="fa-solid fa-satellite-dish"></i>
-                        <span id="status-badge-text">CHỜ TÍN HIỆU</span>
+                    <span id="status-badge" class="inline-flex items-center gap-2 font-mono text-xs font-bold px-3.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 transition-all duration-300">
+                        <i id="status-badge-icon" class="fa-solid fa-shield-halved"></i>
+                        <span id="status-badge-text">HỆ THỐNG AN TOÀN</span>
                     </span>
 
                     <div class="flex items-center space-x-2 font-mono text-xs">
                         <span class="text-slate-400">JSON THÔ:</span>
-                        <span id="raw-json-badge" class="px-2.5 py-0.5 rounded-md bg-slate-900 border border-white/10 text-sky-300 font-bold">
+                        <span id="raw-json-badge" class="px-2.5 py-0.5 rounded-md bg-slate-900 border border-white/10 text-emerald-300 font-bold">
                             --
                         </span>
                     </div>
                 </div>
 
-                <!-- Trung tâm hiển thị Sóng Radar & Chuông cửa SVG động -->
+                <!-- Trung tâm hiển thị Sóng Radar & Ngọn lửa / Khiên bảo vệ SVG động -->
                 <div class="py-6 sm:py-8 flex flex-col items-center justify-center relative">
                     <div class="relative w-44 h-44 sm:w-52 sm:h-52 flex items-center justify-center">
-                        <!-- Các vòng sóng radar (chỉ hiển thị và lan tỏa khi CÓ KHÁCH) -->
+                        <!-- Các vòng sóng radar cảnh báo đỏ (chỉ hiển thị khi CÓ LỬA) -->
                         <div id="radar-waves-container" class="hidden absolute inset-0 pointer-events-none">
                             <div class="radar-ring"></div>
                             <div class="radar-ring radar-ring-2"></div>
@@ -202,9 +215,9 @@
                         </div>
 
                         <!-- Lõi vòng tròn radar SVG -->
-                        <div id="sensor-core-circle" class="relative w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-[#070d1d] border-2 border-slate-700/80 shadow-2xl flex items-center justify-center transition-all duration-500 overflow-hidden">
-                            <!-- Tia quét radar (hiện khi có khách) -->
-                            <div id="radar-sweep-cone" class="hidden absolute inset-0 radar-sweep" style="background: conic-gradient(from 0deg, transparent 0deg, transparent 270deg, rgba(16, 185, 129, 0.28) 360deg);"></div>
+                        <div id="sensor-core-circle" class="relative w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-[#070d1d] border-2 border-emerald-500/45 shadow-[0_0_35px_rgba(16,185,129,0.2)] flex items-center justify-center transition-all duration-500 overflow-hidden">
+                            <!-- Tia quét radar (hiện khi có lửa) -->
+                            <div id="radar-sweep-cone" class="hidden absolute inset-0 radar-sweep" style="background: conic-gradient(from 0deg, transparent 0deg, transparent 250deg, rgba(244, 63, 94, 0.35) 360deg);"></div>
 
                             <!-- Lưới đồng tâm SVG -->
                             <svg class="absolute inset-0 w-full h-full opacity-30" viewBox="0 0 120 120" fill="none">
@@ -214,64 +227,81 @@
                                 <line x1="0" y1="60" x2="120" y2="60" stroke="currentColor" stroke-width="0.5" class="text-slate-600" />
                             </svg>
 
-                            <!-- Biểu tượng Chuông cửa SVG động -->
-                            <div id="bell-icon-wrapper" class="relative z-10 text-slate-400 transition-colors duration-500">
+                            <!-- Icon Khiên An Toàn SVG (hiện khi KHÔNG CÓ LỬA) -->
+                            <div id="safe-shield-svg" class="relative z-10 text-emerald-400 transition-all duration-500">
                                 <svg class="w-16 h-16 sm:w-20 sm:h-20" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <!-- Quai treo chuông -->
-                                    <path d="M32 8C29.8 8 28 9.8 28 12V14H36V12C36 9.8 34.2 8 32 8Z" fill="currentColor" opacity="0.8"/>
-                                    <!-- Thân chuông -->
-                                    <path d="M32 14C21.5 14 14 22.5 14 33V43L9 49V51H55V49L50 43V33C50 22.5 42.5 14 32 14Z" fill="currentColor"/>
-                                    <!-- Quả lắc chuông -->
-                                    <path d="M26 53C26 56.3 28.7 59 32 59C35.3 59 38 56.3 38 53H26Z" fill="currentColor" opacity="0.9"/>
+                                    <path d="M32 6L12 14V29C12 42.5 20.5 54.4 32 58C43.5 54.4 52 42.5 52 29V14L32 6Z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+                                    <path d="M23 32L29.5 38.5L42 25" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </div>
+
+                            <!-- Icon Ngọn Lửa Cảnh Báo SVG động (hiện khi CÓ LỬA) -->
+                            <div id="fire-flame-svg" class="hidden relative z-10 flame-active">
+                                <svg class="w-20 h-20 sm:w-24 sm:h-24" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <defs>
+                                        <linearGradient id="outerFlame" x1="32" y1="6" x2="32" y2="58" gradientUnits="userSpaceOnUse">
+                                            <stop offset="0%" stop-color="#f59e0b"/>
+                                            <stop offset="55%" stop-color="#f97316"/>
+                                            <stop offset="100%" stop-color="#e11d48"/>
+                                        </linearGradient>
+                                        <linearGradient id="innerFlame" x1="32" y1="22" x2="32" y2="56" gradientUnits="userSpaceOnUse">
+                                            <stop offset="0%" stop-color="#fef08a"/>
+                                            <stop offset="100%" stop-color="#fb923c"/>
+                                        </linearGradient>
+                                    </defs>
+                                    <!-- Lớp lửa ngoài -->
+                                    <path d="M33.5 6C34 15.5 44 20.5 47.5 31.5C50.5 41 46 53 33.5 57.5C20.5 60 11 49.5 13.5 36.5C15 29 20.5 23.5 22 17.5C24.5 21 26.5 23.5 27.5 25.5C26 17.5 29 10.5 33.5 6Z" fill="url(#outerFlame)"/>
+                                    <!-- Lõi lửa sáng bên trong -->
+                                    <path d="M32.5 24C34.5 30 40.5 33 41.5 40.5C42.5 47 38 53 32 54.5C26 55.5 21.5 50 22.5 43.5C23.2 38.5 27 35 28 31C29.5 33 30.5 34.5 31 35.5C30.5 31 31 27 32.5 24Z" fill="url(#innerFlame)"/>
                                 </svg>
                             </div>
                         </div>
                     </div>
 
                     <!-- Tiêu đề trạng thái lớn -->
-                    <h2 id="main-status-title" class="mt-6 text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-200 text-center transition-colors duration-300">
-                        KHÔNG CÓ KHÁCH
+                    <h2 id="main-status-title" class="mt-6 text-3xl sm:text-5xl font-extrabold tracking-tight text-emerald-300 text-center transition-colors duration-300">
+                        KHÔNG CÓ LỬA
                     </h2>
                     <p id="main-status-desc" class="mt-2 text-xs sm:text-sm text-slate-400 text-center max-w-md leading-relaxed">
-                        Hệ thống đang lắng nghe tín hiệu cảm biến từ Firebase. Chưa phát hiện người bấm chuông hoặc di chuyển trước cửa.
+                        Hệ thống giám sát hỏa hoạn đang hoạt động bình thường. Chưa phát hiện nhiệt độ bất thường hoặc ngọn lửa từ cảm biến.
                     </p>
                 </div>
 
                 <!-- Thanh thông tin phụ ở đáy thẻ chính -->
                 <div class="pt-4 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-3 text-xs">
                     <div class="flex items-center space-x-2 text-slate-400">
-                        <i class="fa-regular fa-clock text-emerald-400"></i>
+                        <i class="fa-regular fa-clock text-cyan-400"></i>
                         <span>Cập nhật gần nhất:</span>
                         <span id="last-updated" class="font-mono font-bold text-slate-200">--:--:--</span>
                     </div>
                     <div class="flex items-center space-x-2 text-slate-400">
-                        <i class="fa-solid fa-wave-square text-sky-400"></i>
-                        <span>Lần phát hiện gần nhất:</span>
-                        <span id="last-detected" class="font-mono font-bold text-emerald-300">Chưa có</span>
+                        <i class="fa-solid fa-fire text-rose-400"></i>
+                        <span>Báo cháy gần nhất:</span>
+                        <span id="last-detected" class="font-mono font-bold text-rose-300">Chưa có</span>
                     </div>
                 </div>
             </div>
 
-            <!-- Cột phải (5/12): Thông tin URL Firebase, Điều khiển Auto-Polling & Âm thanh -->
+            <!-- Cột phải (5/12): Thông tin URL Firebase, Điều khiển Auto-Polling & Còi cứu hoả -->
             <div class="lg:col-span-5 flex flex-col gap-5">
 
                 <!-- Thẻ URL Firebase & Copy nhanh -->
                 <div class="glass-panel rounded-3xl p-6">
                     <div class="flex items-center justify-between mb-3">
                         <div class="flex items-center space-x-2">
-                            <i class="fa-solid fa-database text-emerald-400"></i>
+                            <i class="fa-solid fa-database text-cyan-400"></i>
                             <span class="font-mono text-xs font-bold uppercase tracking-wider text-slate-200">Firebase Endpoint</span>
                         </div>
-                        <span class="font-mono text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">
+                        <span class="font-mono text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/25">
                             FETCH • GET
                         </span>
                     </div>
 
-                    <div class="relative bg-[#060913] border border-white/10 rounded-2xl p-3.5 hover:border-emerald-500/40 transition">
-                        <p id="firebase-url-text" class="font-mono text-[11px] sm:text-xs text-emerald-300 break-all leading-relaxed pr-16 select-all">
+                    <div class="relative bg-[#060913] border border-white/10 rounded-2xl p-3.5 hover:border-cyan-500/40 transition">
+                        <p id="firebase-url-text" class="font-mono text-[11px] sm:text-xs text-cyan-300 break-all leading-relaxed pr-16 select-all">
                             https://haha999-2f1dd-default-rtdb.asia-southeast1.firebasedatabase.app/led.json
                         </p>
-                        <button onclick="copyFirebaseUrl()" title="Sao chép đường dẫn Firebase" class="absolute top-2.5 right-2.5 inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-emerald-600 text-slate-300 hover:text-white border border-white/10 text-[11px] font-semibold transition active:scale-95">
+                        <button onclick="copyFirebaseUrl()" title="Sao chép đường dẫn Firebase" class="absolute top-2.5 right-2.5 inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-cyan-600 text-slate-300 hover:text-white border border-white/10 text-[11px] font-semibold transition active:scale-95">
                             <i id="copy-icon" class="fa-regular fa-copy"></i>
                             <span id="copy-text">Copy</span>
                         </button>
@@ -282,12 +312,12 @@
                 <div class="glass-panel rounded-3xl p-6 flex flex-col gap-4">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center space-x-2.5">
-                            <div class="w-8 h-8 rounded-lg bg-sky-500/15 text-sky-400 border border-sky-500/25 flex items-center justify-center">
+                            <div class="w-8 h-8 rounded-lg bg-cyan-500/15 text-cyan-400 border border-cyan-500/25 flex items-center justify-center">
                                 <i class="fa-solid fa-rotate text-sm"></i>
                             </div>
                             <div>
                                 <h3 class="text-sm font-bold text-slate-100">Tự động đồng bộ (2 giây)</h3>
-                                <p class="text-[11px] text-slate-400">Gọi fetch() GET định kỳ để bắt tín hiệu tức thì</p>
+                                <p class="text-[11px] text-slate-400">Gọi fetch() GET định kỳ để phát hiện cháy tức thì</p>
                             </div>
                         </div>
 
@@ -297,34 +327,34 @@
                         </button>
                     </div>
 
-                    <button onclick="checkSensorStatus(true)" class="w-full inline-flex items-center justify-center space-x-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-sky-600/35 to-emerald-600/30 hover:from-sky-500/50 hover:to-emerald-500/45 text-white border border-sky-400/35 text-xs sm:text-sm font-bold tracking-wide transition shadow-lg active:scale-[0.98]">
+                    <button onclick="checkFireSensorStatus(true)" class="w-full inline-flex items-center justify-center space-x-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-cyan-600/35 to-emerald-600/30 hover:from-cyan-500/50 hover:to-emerald-500/45 text-white border border-cyan-400/35 text-xs sm:text-sm font-bold tracking-wide transition shadow-lg active:scale-[0.98]">
                         <i id="refresh-icon" class="fa-solid fa-magnifying-glass"></i>
                         <span>Kiểm tra ngay</span>
                     </button>
                 </div>
 
-                <!-- Thẻ Điều khiển Âm thanh Chuông báo (Web Audio API) -->
+                <!-- Thẻ Điều khiển Còi cứu hoả (Web Audio API Siren Wail) -->
                 <div class="glass-panel rounded-3xl p-6 flex flex-col gap-4">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center space-x-2.5">
-                            <div id="sound-icon-box" class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 flex items-center justify-center transition-colors">
+                            <div id="sound-icon-box" class="w-8 h-8 rounded-lg bg-rose-500/15 text-rose-400 border border-rose-500/25 flex items-center justify-center transition-colors">
                                 <i id="sound-status-icon" class="fa-solid fa-volume-high text-sm"></i>
                             </div>
                             <div>
-                                <h3 class="text-sm font-bold text-slate-100">Âm thanh báo khách</h3>
-                                <p class="text-[11px] text-slate-400">Giai điệu Ding-Dong 2 nốt (Web Audio API)</p>
+                                <h3 class="text-sm font-bold text-slate-100">Còi báo cháy cứu hoả</h3>
+                                <p class="text-[11px] text-slate-400">Siren quét tần số 650Hz–1250Hz (Web Audio API)</p>
                             </div>
                         </div>
 
-                        <!-- Nút Bật / Tắt tiếng (Mute / Unmute) -->
+                        <!-- Nút Bật / Tắt còi (Mute / Unmute) -->
                         <button id="toggle-sound-btn" onclick="toggleSound()" class="px-3.5 py-1.5 rounded-full font-mono text-[11px] font-bold border transition active:scale-95 bg-emerald-500/20 text-emerald-300 border-emerald-400/50">
                             ĐANG BẬT
                         </button>
                     </div>
 
-                    <button onclick="testDoorbellSound()" class="w-full inline-flex items-center justify-center space-x-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-amber-500/20 to-emerald-500/20 hover:from-amber-500/35 hover:to-emerald-500/35 text-amber-200 hover:text-white border border-amber-400/30 text-xs sm:text-sm font-bold tracking-wide transition active:scale-[0.98]">
-                        <i class="fa-solid fa-bell-concierge"></i>
-                        <span>Nghe thử chuông</span>
+                    <button id="test-siren-btn" onclick="toggleTestSiren()" class="w-full inline-flex items-center justify-center space-x-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-rose-600/25 to-amber-500/25 hover:from-rose-500/40 hover:to-amber-500/40 text-amber-200 hover:text-white border border-rose-400/35 text-xs sm:text-sm font-bold tracking-wide transition active:scale-[0.98]">
+                        <i id="test-siren-icon" class="fa-solid fa-siren-on fa-bullhorn"></i>
+                        <span id="test-siren-text">Nghe thử còi cứu hoả</span>
                     </button>
                 </div>
 
@@ -335,7 +365,7 @@
         <section class="glass-panel rounded-3xl p-6">
             <div class="flex items-center justify-between mb-4">
                 <div class="flex items-center space-x-2.5">
-                    <div class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 flex items-center justify-center">
+                    <div class="w-8 h-8 rounded-lg bg-rose-500/15 text-rose-400 border border-rose-500/25 flex items-center justify-center">
                         <i class="fa-solid fa-terminal text-sm"></i>
                     </div>
                     <h3 class="font-mono text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-200">
@@ -349,28 +379,36 @@
             </div>
 
             <div id="activity-log" class="space-y-2 max-h-60 overflow-y-auto pr-1 font-mono text-xs">
-                <div class="text-slate-500 italic py-4 text-center">Đang khởi tạo hệ thống giám sát báo khách...</div>
+                <div class="text-slate-500 italic py-4 text-center">Đang khởi tạo hệ thống giám sát báo cháy...</div>
             </div>
         </section>
     </main>
 
     <!-- Chân trang -->
     <footer class="relative z-10 border-t border-white/[0.06] bg-[#04070f]/85 py-4 text-center font-mono text-[11px] text-slate-500">
-        IOT SMART DOORBELL MONITOR &bull; FIREBASE REALTIME DATABASE &bull; WEB AUDIO API
+        IOT SMART FIRE ALARM MONITOR &bull; FIREBASE REALTIME DATABASE &bull; WEB AUDIO API SIREN
     </footer>
 
-    <!-- Mã JavaScript xử lý Firebase GET, Auto-Polling 2s, Web Audio API & Nhật ký -->
+    <!-- Mã JavaScript xử lý Firebase GET, Auto-Polling 2s, Còi Cứu Hoả Web Audio API & Nhật ký -->
     <script>
         // Đường dẫn Firebase Realtime Database
         const FIREBASE_URL = "https://haha999-2f1dd-default-rtdb.asia-southeast1.firebasedatabase.app/led.json";
         const POLL_INTERVAL_MS = 2000;
 
         // Biến trạng thái hệ thống
-        let previousVisitorState = null; // null (chưa nhận lần nào) | true | false
+        let previousFireState = null; // null | true | false
         let isAutoPolling = true;
         let pollingTimer = null;
         let isSoundEnabled = true;
+
+        // Biến quản lý âm thanh Còi cứu hoả (Web Audio API Siren Wail)
         let audioCtx = null;
+        let sirenOsc = null;
+        let sirenGain = null;
+        let sirenLfo = null;
+        let sirenLfoGain = null;
+        let isSirenPlaying = false;
+        let testSirenTimeout = null;
 
         /**
          * Khởi tạo hoặc mở khóa AudioContext (tuân thủ chính sách Autoplay của trình duyệt)
@@ -389,8 +427,12 @@
                     banner.classList.add('hidden');
                 }
                 if (showNotice) {
-                    showToast('success', 'Đã kích hoạt âm thanh', 'Chuông Ding-Dong sẵn sàng phát tự động khi phát hiện khách mới.');
+                    showToast('success', 'Đã kích hoạt âm thanh', 'Còi báo cháy cứu hoả đã sẵn sàng hú tự động khi phát hiện lửa.');
                     addActivityLog('ÂM THANH', 'Người dùng đã kích hoạt AudioContext trình duyệt.');
+                    // Nếu hiện đang có lửa thì hú còi ngay
+                    if (previousFireState === true && isSoundEnabled) {
+                        startFireSiren();
+                    }
                 }
             } catch (err) {
                 console.warn("Trình duyệt không hỗ trợ Web Audio API:", err);
@@ -405,73 +447,130 @@
         }, { once: true });
 
         /**
-         * Phát âm thanh chuông cửa Ding-Dong 2 nốt du dương hoàn toàn bằng Web Audio API
+         * Bắt đầu phát còi báo cháy / xe cứu hoả (Siren Wail: quét liên tục ~650Hz <-> ~1250Hz)
          */
-        function playDoorbellChime() {
-            if (!isSoundEnabled) return;
+        function startFireSiren() {
+            if (!isSoundEnabled || isSirenPlaying) return;
 
             try {
                 unlockAudioContext(false);
                 if (!audioCtx) return;
 
-                const now = audioCtx.currentTime;
+                // Bộ dao động chính (sawtooth qua bộ lọc nhẹ giúp âm thanh giống còi cứu hoả thực tế)
+                const osc = audioCtx.createOscillator();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(950, audioCtx.currentTime); // Tần số trung tâm (~950Hz)
 
-                // Hàm tạo một nốt chuông có độ ngân mượt mà (sine + harmonic nhẹ)
-                const playNote = (freq, startTime, duration, volume = 0.28) => {
-                    const osc = audioCtx.createOscillator();
-                    const harmonic = audioCtx.createOscillator();
-                    const gain = audioCtx.createGain();
+                // LFO quét tần số liên tục +/- 300Hz => 650Hz lên 1250Hz rồi hạ xuống
+                const lfo = audioCtx.createOscillator();
+                lfo.type = 'sine';
+                lfo.frequency.setValueAtTime(1.1, audioCtx.currentTime); // Tốc độ hú ~1.1 chu kỳ/giây
 
-                    osc.type = 'sine';
-                    osc.frequency.setValueAtTime(freq, startTime);
+                const lfoGain = audioCtx.createGain();
+                lfoGain.gain.setValueAtTime(300, audioCtx.currentTime);
 
-                    harmonic.type = 'triangle';
-                    harmonic.frequency.setValueAtTime(freq * 2, startTime);
+                // Bộ lọc thông thấp giúp âm còi vang nhưng không quá chói tai
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(2200, audioCtx.currentTime);
 
-                    const harmonicGain = audioCtx.createGain();
-                    harmonicGain.gain.setValueAtTime(0.06, startTime);
+                const masterGain = audioCtx.createGain();
+                masterGain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+                masterGain.gain.exponentialRampToValueAtTime(0.22, audioCtx.currentTime + 0.12);
 
-                    gain.gain.setValueAtTime(0.001, startTime);
-                    gain.gain.exponentialRampToValueAtTime(volume, startTime + 0.02);
-                    gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+                lfo.connect(lfoGain);
+                lfoGain.connect(osc.frequency);
+                osc.connect(filter);
+                filter.connect(masterGain);
+                masterGain.connect(audioCtx.destination);
 
-                    osc.connect(gain);
-                    harmonic.connect(harmonicGain);
-                    harmonicGain.connect(gain);
-                    gain.connect(audioCtx.destination);
+                osc.start();
+                lfo.start();
 
-                    osc.start(startTime);
-                    harmonic.start(startTime);
-                    osc.stop(startTime + duration);
-                    harmonic.stop(startTime + duration);
-                };
-
-                // Giai điệu Ding-Dong: Nốt Mi (E5 - 659.25Hz) -> Nốt Đô (C5 - 523.25Hz)
-                playNote(659.25, now, 0.75, 0.30);
-                playNote(523.25, now + 0.38, 1.15, 0.32);
-
+                sirenOsc = osc;
+                sirenGain = masterGain;
+                sirenLfo = lfo;
+                sirenLfoGain = lfoGain;
+                isSirenPlaying = true;
             } catch (err) {
-                console.warn("Không thể phát âm thanh:", err);
-                addActivityLog('LỖI', `Không thể phát âm thanh: ${err.message}`);
+                console.warn("Không thể phát còi cứu hoả:", err);
+                addActivityLog('LỖI', `Không thể phát còi cứu hoả: ${err.message}`);
             }
         }
 
         /**
-         * Nghe thử chuông ngay lập tức
+         * Dừng ngay còi báo cháy / xe cứu hoả
          */
-        function testDoorbellSound() {
+        function stopFireSiren() {
+            if (testSirenTimeout) {
+                clearTimeout(testSirenTimeout);
+                testSirenTimeout = null;
+            }
+
+            if (!isSirenPlaying) return;
+
+            try {
+                if (sirenGain && audioCtx) {
+                    const now = audioCtx.currentTime;
+                    sirenGain.gain.cancelScheduledValues(now);
+                    sirenGain.gain.setValueAtTime(Math.max(sirenGain.gain.value, 0.001), now);
+                    sirenGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+                }
+                const oscToStop = sirenOsc;
+                const lfoToStop = sirenLfo;
+                setTimeout(() => {
+                    try { if (oscToStop) oscToStop.stop(); } catch (_) {}
+                    try { if (lfoToStop) lfoToStop.stop(); } catch (_) {}
+                }, 90);
+            } catch (_) {}
+
+            sirenOsc = null;
+            sirenGain = null;
+            sirenLfo = null;
+            sirenLfoGain = null;
+            isSirenPlaying = false;
+            resetTestSirenButtonUI();
+        }
+
+        function resetTestSirenButtonUI() {
+            const text = document.getElementById('test-siren-text');
+            if (text) text.textContent = 'Nghe thử còi cứu hoả';
+        }
+
+        /**
+         * Nghe thử còi cứu hoả (tự động tắt sau 4 giây hoặc bấm lại để dừng)
+         */
+        function toggleTestSiren() {
             unlockAudioContext(false);
-            if (!isSoundEnabled) {
-                showToast('error', 'Âm thanh đang tắt', 'Vui lòng bật lại nút âm thanh trước khi nghe thử chuông.');
+
+            if (isSirenPlaying && previousFireState !== true) {
+                stopFireSiren();
+                addActivityLog('ÂM THANH', 'Đã dừng nghe thử còi cứu hoả.');
                 return;
             }
-            playDoorbellChime();
-            addActivityLog('ÂM THANH', 'Phát thử giai điệu chuông cửa Ding-Dong.');
-            showToast('success', 'Đang phát thử chuông', 'Giai điệu Ding-Dong 2 nốt đã được phát.');
+
+            if (!isSoundEnabled) {
+                showToast('error', 'Còi đang bị tắt', 'Vui lòng bật lại nút còi trước khi nghe thử.');
+                return;
+            }
+
+            startFireSiren();
+            document.getElementById('test-siren-text').textContent = 'Dừng còi thử (đang hú...)';
+            addActivityLog('ÂM THANH', 'Đang phát thử còi báo cháy cứu hoả (650Hz–1250Hz).');
+            showToast('fire', 'Đang thử còi cứu hoả', 'Còi sẽ tự động dừng sau 4 giây hoặc khi bạn bấm lại.');
+
+            if (testSirenTimeout) clearTimeout(testSirenTimeout);
+            testSirenTimeout = setTimeout(() => {
+                if (previousFireState !== true) {
+                    stopFireSiren();
+                } else {
+                    resetTestSirenButtonUI();
+                }
+            }, 4000);
         }
 
         /**
-         * Bật / Tắt âm thanh (Mute / Unmute)
+         * Bật / Tắt còi (Mute / Unmute)
          */
         function toggleSound() {
             isSoundEnabled = !isSoundEnabled;
@@ -483,30 +582,35 @@
                 unlockAudioContext(false);
                 btn.textContent = 'ĐANG BẬT';
                 btn.className = 'px-3.5 py-1.5 rounded-full font-mono text-[11px] font-bold border transition active:scale-95 bg-emerald-500/20 text-emerald-300 border-emerald-400/50';
-                iconBox.className = 'w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 flex items-center justify-center transition-colors';
+                iconBox.className = 'w-8 h-8 rounded-lg bg-rose-500/15 text-rose-400 border border-rose-500/25 flex items-center justify-center transition-colors';
                 icon.className = 'fa-solid fa-volume-high text-sm';
-                addActivityLog('ÂM THANH', 'Đã BẬT âm thanh thông báo báo khách.');
-                showToast('success', 'Đã bật âm thanh', 'Chuông sẽ kêu tự động khi phát hiện khách mới.');
+                addActivityLog('ÂM THANH', 'Đã BẬT còi báo cháy cứu hoả.');
+                showToast('success', 'Đã bật còi báo cháy', 'Còi sẽ tự động hú khi cảm biến phát hiện có lửa.');
+                if (previousFireState === true) startFireSiren();
             } else {
+                stopFireSiren();
                 btn.textContent = 'ĐÃ TẮT';
                 btn.className = 'px-3.5 py-1.5 rounded-full font-mono text-[11px] font-bold border transition active:scale-95 bg-rose-500/15 text-rose-300 border-rose-400/40';
-                iconBox.className = 'w-8 h-8 rounded-lg bg-rose-500/15 text-rose-400 border border-rose-500/25 flex items-center justify-center transition-colors';
+                iconBox.className = 'w-8 h-8 rounded-lg bg-slate-800 text-slate-400 border border-slate-700 flex items-center justify-center transition-colors';
                 icon.className = 'fa-solid fa-volume-xmark text-sm';
-                addActivityLog('ÂM THANH', 'Đã TẮT tiếng (Mute) thông báo báo khách.');
-                showToast('info', 'Đã tắt âm thanh', 'Hệ thống vẫn theo dõi trực tuyến nhưng không phát chuông.');
+                addActivityLog('ÂM THANH', 'Đã TẮT tiếng còi (Mute).');
+                showToast('info', 'Đã tắt còi', 'Hệ thống vẫn giám sát lửa nhưng không phát âm thanh.');
             }
         }
 
         /**
-         * Chuẩn hóa dữ liệu nhận về từ Firebase (hỗ trợ boolean true/false, chuỗi "true"/"false", số 1/0)
+         * Chuẩn hóa dữ liệu nhận về từ Firebase:
+         * true / "true" / 1 => true (CÓ LỬA)
+         * false / "false" / 0 / null => false (KHÔNG CÓ LỬA)
          */
-        function normalizeVisitorBoolean(rawData) {
+        function normalizeFireBoolean(rawData) {
+            if (rawData === null || rawData === undefined) return false;
             if (typeof rawData === 'boolean') return rawData;
             if (typeof rawData === 'number') return rawData === 1;
             if (typeof rawData === 'string') {
                 const cleaned = rawData.trim().toLowerCase();
                 if (cleaned === 'true' || cleaned === '1') return true;
-                if (cleaned === 'false' || cleaned === '0') return false;
+                if (cleaned === 'false' || cleaned === '0' || cleaned === 'null' || cleaned === '') return false;
             }
             return null;
         }
@@ -518,8 +622,8 @@
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
 
-            let style = 'border-sky-500/40 bg-[#081224]/95 text-sky-100';
-            let icon = 'fa-circle-info text-sky-400';
+            let style = 'border-cyan-500/40 bg-[#081224]/95 text-cyan-100';
+            let icon = 'fa-circle-info text-cyan-400';
 
             if (type === 'success') {
                 style = 'border-emerald-500/45 bg-[#071c19]/95 text-emerald-100';
@@ -527,9 +631,9 @@
             } else if (type === 'error') {
                 style = 'border-rose-500/45 bg-[#1e0b13]/95 text-rose-100';
                 icon = 'fa-triangle-exclamation text-rose-400';
-            } else if (type === 'visitor') {
-                style = 'border-amber-400/55 bg-[#1f1606]/95 text-amber-100';
-                icon = 'fa-bell text-amber-300';
+            } else if (type === 'fire') {
+                style = 'border-rose-500/75 bg-[#29090f]/95 text-rose-100 shadow-rose-900/50';
+                icon = 'fa-fire-flame-curved text-amber-400 animate-pulse';
             }
 
             toast.className = `pointer-events-auto flex items-start space-x-3 p-3.5 rounded-2xl border backdrop-blur-xl shadow-2xl transition-all duration-300 transform translate-x-8 opacity-0 ${style}`;
@@ -547,7 +651,7 @@
             setTimeout(() => {
                 toast.classList.add('translate-x-8', 'opacity-0');
                 setTimeout(() => toast.remove(), 300);
-            }, 3500);
+            }, 3800);
         }
 
         /**
@@ -599,11 +703,11 @@
                 text.className = 'font-mono text-[10px] sm:text-xs font-bold tracking-wide text-emerald-300';
                 headerDot.className = 'absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#070b17]';
             } else if (state === 'loading') {
-                dot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-sky-400';
-                ping.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75';
+                dot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-cyan-400';
+                ping.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75';
                 text.textContent = 'ĐANG ĐỒNG BỘ...';
-                text.className = 'font-mono text-[10px] sm:text-xs font-bold tracking-wide text-sky-300';
-                headerDot.className = 'absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-sky-400 border-2 border-[#070b17]';
+                text.className = 'font-mono text-[10px] sm:text-xs font-bold tracking-wide text-cyan-300';
+                headerDot.className = 'absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-cyan-400 border-2 border-[#070b17]';
             } else {
                 dot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500';
                 ping.className = 'hidden';
@@ -625,10 +729,10 @@
             const timeStr = new Date().toLocaleTimeString('vi-VN');
             let badgeStyle = 'bg-slate-800 text-slate-300 border-slate-700';
 
-            if (type === 'KHÁCH ĐẾN') badgeStyle = 'bg-emerald-500/20 text-emerald-300 border-emerald-400/45';
-            if (type === 'HẾT KHÁCH') badgeStyle = 'bg-sky-500/20 text-sky-300 border-sky-400/40';
-            if (type === 'ÂM THANH') badgeStyle = 'bg-amber-500/20 text-amber-300 border-amber-400/40';
-            if (type === 'LỖI') badgeStyle = 'bg-rose-500/20 text-rose-300 border-rose-400/45';
+            if (type === 'BÁO CHÁY') badgeStyle = 'bg-rose-500/25 text-rose-200 border-rose-400/60';
+            if (type === 'AN TOÀN') badgeStyle = 'bg-emerald-500/20 text-emerald-300 border-emerald-400/45';
+            if (type === 'ÂM THANH') badgeStyle = 'bg-amber-500/20 text-amber-300 border-amber-400/45';
+            if (type === 'LỖI') badgeStyle = 'bg-rose-600/20 text-rose-300 border-rose-500/50';
 
             const entry = document.createElement('div');
             entry.className = 'flex items-start sm:items-center justify-between gap-2 p-3 rounded-xl bg-[#070b16]/90 border border-white/[0.06] text-slate-300 hover:border-white/15 transition';
@@ -652,24 +756,25 @@
         }
 
         /**
-         * Phân tích lỗi mạng hoặc Firebase Rules (401/403)
+         * Phân tích lỗi mạng, CORS hoặc Firebase Rules (401/403)
          */
         function formatFirebaseError(error) {
             if (error.message.includes('401') || error.message.includes('403')) {
-                return `Lỗi phân quyền Firebase Rules (${error.message}). Hãy kiểm tra quyền ".read" trong Realtime Database.`;
+                return `Lỗi phân quyền Firebase Rules (${error.message}). Hãy kiểm tra quyền ".read": true trong Realtime Database.`;
             }
             if (error.name === 'TypeError' && error.message.includes('Failed to fetch')) {
-                return `Mất kết nối mạng hoặc bị chặn CORS. Vui lòng kiểm tra Internet.`;
+                return `Mất kết nối mạng hoặc bị chặn CORS. Vui lòng kiểm tra kết nối Internet.`;
             }
             return error.message;
         }
 
         /**
-         * Cập nhật toàn bộ giao diện theo trạng thái boolean true (CÓ KHÁCH) / false (KHÔNG CÓ KHÁCH)
+         * Cập nhật toàn bộ giao diện theo trạng thái boolean true (CÓ LỬA!) / false (KHÔNG CÓ LỬA)
          */
-        function updateVisitorUI(isVisitorPresent, rawData) {
+        function updateFireUI(isFireDetected, rawData) {
             const glowTop = document.getElementById('ambient-glow-top');
             const glowBottom = document.getElementById('ambient-glow-bottom');
+            const heroCard = document.getElementById('hero-status-card');
             const topAccent = document.getElementById('hero-top-accent');
 
             const badge = document.getElementById('status-badge');
@@ -680,58 +785,65 @@
             const radarWaves = document.getElementById('radar-waves-container');
             const radarSweep = document.getElementById('radar-sweep-cone');
             const coreCircle = document.getElementById('sensor-core-circle');
-            const bellWrapper = document.getElementById('bell-icon-wrapper');
+            const safeSvg = document.getElementById('safe-shield-svg');
+            const fireSvg = document.getElementById('fire-flame-svg');
 
             const title = document.getElementById('main-status-title');
             const desc = document.getElementById('main-status-desc');
 
             rawBadge.textContent = JSON.stringify(rawData);
 
-            if (isVisitorPresent === true) {
-                // TRẠNG THÁI: CÓ KHÁCH (true)
-                glowTop.className = 'pointer-events-none fixed -top-40 left-1/2 -translate-x-1/2 w-[820px] h-[440px] rounded-full blur-[135px] opacity-35 bg-emerald-500 transition-colors duration-700 z-0';
-                glowBottom.className = 'pointer-events-none fixed -bottom-48 right-10 w-[560px] h-[380px] rounded-full blur-[135px] opacity-25 bg-amber-500 transition-colors duration-700 z-0';
-                topAccent.className = 'absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-emerald-400 to-transparent transition-colors duration-500';
+            if (isFireDetected === true) {
+                // TRẠNG THÁI: CÓ LỬA! (true)
+                glowTop.className = 'pointer-events-none fixed -top-40 left-1/2 -translate-x-1/2 w-[880px] h-[460px] rounded-full blur-[140px] opacity-40 bg-rose-600 transition-colors duration-500 z-0';
+                glowBottom.className = 'pointer-events-none fixed -bottom-48 right-10 w-[580px] h-[400px] rounded-full blur-[140px] opacity-30 bg-amber-600 transition-colors duration-500 z-0';
+                heroCard.classList.add('red-alert-card');
+                topAccent.className = 'absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-rose-500 via-amber-400 to-rose-500 transition-colors duration-500';
 
-                badge.className = 'inline-flex items-center gap-2 font-mono text-xs font-bold px-3.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/60 text-emerald-200 shadow-lg shadow-emerald-500/20 transition-all duration-300';
-                badgeIcon.className = 'fa-solid fa-bell animate-pulse';
-                badgeText.textContent = 'ĐANG PHÁT HIỆN';
-                rawBadge.className = 'px-2.5 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-bold';
+                badge.className = 'inline-flex items-center gap-2 font-mono text-xs font-extrabold px-3.5 py-1 rounded-full bg-rose-600/25 border border-rose-400/80 text-rose-100 shadow-lg shadow-rose-600/30 animate-pulse';
+                badgeIcon.className = 'fa-solid fa-triangle-exclamation text-amber-300';
+                badgeText.textContent = 'CẢNH BÁO KHẨN CẤP';
+                rawBadge.className = 'px-2.5 py-0.5 rounded-md bg-rose-500/25 border border-rose-400/50 text-rose-200 font-bold';
 
                 radarWaves.classList.remove('hidden');
                 radarSweep.classList.remove('hidden');
-                coreCircle.className = 'relative w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-emerald-950/50 border-2 border-emerald-400 shadow-[0_0_55px_rgba(16,185,129,0.45)] flex items-center justify-center transition-all duration-500 overflow-hidden';
-                bellWrapper.className = 'relative z-10 text-emerald-300 bell-ringing transition-colors duration-500';
+                coreCircle.className = 'relative w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-rose-950/60 border-2 border-rose-400 shadow-[0_0_65px_rgba(244,63,94,0.55)] flex items-center justify-center transition-all duration-500 overflow-hidden';
 
-                title.textContent = 'CÓ KHÁCH';
-                title.className = 'mt-6 text-3xl sm:text-5xl font-extrabold tracking-tight text-emerald-300 text-center drop-shadow-[0_0_18px_rgba(16,185,129,0.55)] transition-colors duration-300';
-                desc.textContent = 'Cảm biến vừa phát hiện có khách trước cửa! Hệ thống đang hiển thị cảnh báo trực tuyến.';
+                safeSvg.classList.add('hidden');
+                fireSvg.classList.remove('hidden');
+
+                title.textContent = 'CÓ LỬA!';
+                title.className = 'mt-6 text-4xl sm:text-6xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-rose-300 via-amber-300 to-rose-400 text-center drop-shadow-[0_0_24px_rgba(244,63,94,0.65)] transition-all duration-300';
+                desc.textContent = 'PHÁT HIỆN NGUY CƠ HỎA HOẠN! Vui lòng kiểm tra khu vực ngay lập tức và thực hiện biện pháp an toàn PCCC.';
             } else {
-                // TRẠNG THÁI: KHÔNG CÓ KHÁCH (false)
-                glowTop.className = 'pointer-events-none fixed -top-40 left-1/2 -translate-x-1/2 w-[820px] h-[440px] rounded-full blur-[135px] opacity-20 bg-sky-700 transition-colors duration-700 z-0';
-                glowBottom.className = 'pointer-events-none fixed -bottom-48 right-10 w-[560px] h-[380px] rounded-full blur-[135px] opacity-20 bg-slate-800 transition-colors duration-700 z-0';
-                topAccent.className = 'absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-sky-500/70 to-transparent transition-colors duration-500';
+                // TRẠNG THÁI: KHÔNG CÓ LỬA (false)
+                glowTop.className = 'pointer-events-none fixed -top-40 left-1/2 -translate-x-1/2 w-[880px] h-[460px] rounded-full blur-[140px] opacity-25 bg-emerald-600 transition-colors duration-700 z-0';
+                glowBottom.className = 'pointer-events-none fixed -bottom-48 right-10 w-[580px] h-[400px] rounded-full blur-[140px] opacity-20 bg-cyan-700 transition-colors duration-700 z-0';
+                heroCard.classList.remove('red-alert-card');
+                topAccent.className = 'absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-transparent via-emerald-400 to-transparent transition-colors duration-500';
 
-                badge.className = 'inline-flex items-center gap-2 font-mono text-xs font-bold px-3.5 py-1 rounded-full bg-slate-800/90 border border-slate-600/60 text-sky-200 transition-all duration-300';
-                badgeIcon.className = 'fa-solid fa-satellite-dish';
-                badgeText.textContent = 'CHỜ TÍN HIỆU';
-                rawBadge.className = 'px-2.5 py-0.5 rounded-md bg-slate-900 border border-white/10 text-sky-300 font-bold';
+                badge.className = 'inline-flex items-center gap-2 font-mono text-xs font-bold px-3.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/45 text-emerald-300 transition-all duration-300';
+                badgeIcon.className = 'fa-solid fa-shield-halved';
+                badgeText.textContent = 'HỆ THỐNG AN TOÀN';
+                rawBadge.className = 'px-2.5 py-0.5 rounded-md bg-slate-900 border border-white/10 text-emerald-300 font-bold';
 
                 radarWaves.classList.add('hidden');
                 radarSweep.classList.add('hidden');
-                coreCircle.className = 'relative w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-[#070d1d] border-2 border-slate-700/80 shadow-2xl flex items-center justify-center transition-all duration-500 overflow-hidden';
-                bellWrapper.className = 'relative z-10 text-slate-400 transition-colors duration-500';
+                coreCircle.className = 'relative w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-[#070d1d] border-2 border-emerald-500/45 shadow-[0_0_35px_rgba(16,185,129,0.2)] flex items-center justify-center transition-all duration-500 overflow-hidden';
 
-                title.textContent = 'KHÔNG CÓ KHÁCH';
-                title.className = 'mt-6 text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-200 text-center transition-colors duration-300';
-                desc.textContent = 'Khu vực cửa đang yên tĩnh. Hệ thống vẫn liên tục giám sát tín hiệu mới từ Firebase mỗi 2 giây.';
+                fireSvg.classList.add('hidden');
+                safeSvg.classList.remove('hidden');
+
+                title.textContent = 'KHÔNG CÓ LỬA';
+                title.className = 'mt-6 text-3xl sm:text-5xl font-extrabold tracking-tight text-emerald-300 text-center transition-colors duration-300';
+                desc.textContent = 'Hệ thống giám sát hỏa hoạn đang hoạt động bình thường. Chưa phát hiện nhiệt độ bất thường hoặc ngọn lửa từ cảm biến.';
             }
         }
 
         /**
-         * Gọi fetch() GET lấy dữ liệu từ Firebase và xử lý chuyển đổi trạng thái + âm thanh
+         * Gọi fetch() GET lấy dữ liệu từ Firebase và xử lý báo cháy + còi cứu hoả
          */
-        async function checkSensorStatus(isManual = false) {
+        async function checkFireSensorStatus(isManual = false) {
             const refreshIcon = document.getElementById('refresh-icon');
             if (isManual) {
                 refreshIcon.classList.add('fa-spin');
@@ -750,37 +862,44 @@
                 }
 
                 const rawData = await response.json();
-                const currentState = normalizeVisitorBoolean(rawData);
+                const currentState = normalizeFireBoolean(rawData);
 
                 setConnectionStatus('online');
                 const nowStr = new Date().toLocaleTimeString('vi-VN');
                 document.getElementById('last-updated').textContent = nowStr;
 
                 if (currentState !== null) {
-                    updateVisitorUI(currentState, rawData);
+                    updateFireUI(currentState, rawData);
 
-                    // Khi trạng thái chuyển từ false -> true (phát hiện khách mới)
-                    if (previousVisitorState === false && currentState === true) {
-                        document.getElementById('last-detected').textContent = nowStr;
-                        playDoorbellChime();
-                        showToast('visitor', 'CÓ KHÁCH ĐẾN!', 'Cảm biến vừa chuyển sang trạng thái true — Đã phát chuông thông báo.');
-                        addActivityLog('KHÁCH ĐẾN', `Phát hiện khách mới! (JSON: ${JSON.stringify(rawData)})`);
-                        if (isSoundEnabled) {
-                            addActivityLog('ÂM THANH', 'Tự động phát chuông Ding-Dong báo khách.');
+                    if (currentState === true) {
+                        // Duy trì phát còi liên tục nếu chưa phát và âm thanh đang bật
+                        if (!isSirenPlaying && isSoundEnabled) {
+                            startFireSiren();
                         }
-                    } else if (previousVisitorState === true && currentState === false) {
-                        addActivityLog('HẾT KHÁCH', `Tín hiệu trở về trạng thái chờ. (JSON: ${JSON.stringify(rawData)})`);
-                    } else if (previousVisitorState === null) {
-                        // Lần đọc đầu tiên khi mở trang
-                        if (currentState === true) {
+
+                        if (previousFireState === false) {
                             document.getElementById('last-detected').textContent = nowStr;
-                            addActivityLog('KHÁCH ĐẾN', `Đồng bộ ban đầu: Hiện đang CÓ KHÁCH (${JSON.stringify(rawData)}).`);
-                        } else {
-                            addActivityLog('HẾT KHÁCH', `Đồng bộ ban đầu: Hiện KHÔNG CÓ KHÁCH (${JSON.stringify(rawData)}).`);
+                            showToast('fire', 'CẢNH BÁO: CÓ LỬA!', 'Cảm biến vừa chuyển sang trạng thái true — Đã hú còi cứu hoả!');
+                            addActivityLog('BÁO CHÁY', `PHÁT HIỆN CÓ LỬA! (JSON: ${JSON.stringify(rawData)})`);
+                            if (isSoundEnabled) {
+                                addActivityLog('ÂM THANH', 'Tự động hú còi báo cháy cứu hoả (650Hz–1250Hz).');
+                            }
+                        } else if (previousFireState === null) {
+                            document.getElementById('last-detected').textContent = nowStr;
+                            addActivityLog('BÁO CHÁY', `Đồng bộ ban đầu: ĐANG CÓ LỬA (${JSON.stringify(rawData)}).`);
+                        }
+                    } else {
+                        // Tự động dừng còi ngay lập tức khi hết lửa (false)
+                        if (previousFireState === true) {
+                            stopFireSiren();
+                            showToast('success', 'Đã an toàn', 'Tín hiệu đã về false — Đã tự động tắt còi báo cháy.');
+                            addActivityLog('AN TOÀN', `Đã hết lửa, hệ thống trở về an toàn. (JSON: ${JSON.stringify(rawData)})`);
+                        } else if (previousFireState === null) {
+                            addActivityLog('AN TOÀN', `Đồng bộ ban đầu: Hệ thống AN TOÀN (${JSON.stringify(rawData)}).`);
                         }
                     }
 
-                    previousVisitorState = currentState;
+                    previousFireState = currentState;
                 } else {
                     addActivityLog('LỖI', `Dữ liệu nhận về không hợp lệ: ${JSON.stringify(rawData)}`);
                 }
@@ -824,14 +943,14 @@
             if (pollingTimer) clearInterval(pollingTimer);
             pollingTimer = setInterval(() => {
                 if (isAutoPolling) {
-                    checkSensorStatus(false);
+                    checkFireSensorStatus(false);
                 }
             }, POLL_INTERVAL_MS);
         }
 
         // Khởi chạy ngay khi tải trang xong
         window.addEventListener('DOMContentLoaded', () => {
-            checkSensorStatus(false);
+            checkFireSensorStatus(false);
             startPollingLoop();
         });
     </script>
