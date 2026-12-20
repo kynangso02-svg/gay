@@ -218,6 +218,35 @@
                     </div>
                 </div>
 
+                <!-- Servo Barrier Control Card (Đóng / Mở Gác Chắn) -->
+                <div class="glass-panel rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 border border-cyan-500/25">
+                    <div class="flex items-center gap-3.5">
+                        <div id="gate-icon-box" class="w-12 h-12 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 transition-colors duration-300 shrink-0">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M5 10v8m14-8v8M3 14h18"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="font-display font-bold text-sm sm:text-base tracking-wider text-white">ĐIỀU KHIỂN GÁC CHẮN</h3>
+                            <p id="gate-status-text" class="text-xs font-mono text-slate-400 mt-0.5">Trạng thái: <span class="text-cyan-400">Sẵn sàng</span></p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 w-full sm:w-auto">
+                        <button id="btn-gate-close" onclick="controlGate(true)" class="px-5 py-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/50 text-rose-300 font-bold text-xs sm:text-sm tracking-wide transition flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(244,63,94,0.15)] active:scale-95">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                            </svg>
+                            ĐÓNG
+                        </button>
+                        <button id="btn-gate-open" onclick="controlGate(false)" class="px-5 py-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 text-emerald-300 font-bold text-xs sm:text-sm tracking-wide transition flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(16,185,129,0.15)] active:scale-95">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/>
+                            </svg>
+                            MỞ
+                        </button>
+                    </div>
+                </div>
+
                 <!-- Quick Stats Row -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div class="glass-panel rounded-2xl p-4 sm:p-5 flex items-center justify-between">
@@ -383,6 +412,7 @@
         // CONFIGURATION & STATE
         // ==========================================
         const FIREBASE_URL = 'https://function-646a4-default-rtdb.asia-southeast1.firebasedatabase.app/led.json';
+        const SERVO_URL = 'https://stem367-b84ea-default-rtdb.firebaseio.com/servo.json';
         const POLL_INTERVAL_MS = 1500;
 
         let currentState = null;       // null (initial), true (vehicle detected), false (normal)
@@ -836,6 +866,49 @@
         // ==========================================
         // ACTIVITY LOG
         // ==========================================
+        // ==========================================
+        // SERVO BARRIER CONTROL (PUT via fetch)
+        // ==========================================
+        async function controlGate(shouldClose) {
+            const statusText = document.getElementById('gate-status-text');
+            const iconBox = document.getElementById('gate-icon-box');
+            const btnClose = document.getElementById('btn-gate-close');
+            const btnOpen = document.getElementById('btn-gate-open');
+
+            const actionLabel = shouldClose ? 'ĐÓNG' : 'MỞ';
+            if (statusText) {
+                statusText.innerHTML = `Trạng thái: <span class="text-amber-400">Đang gửi lệnh ${actionLabel}...</span>`;
+            }
+            if (btnClose) btnClose.disabled = true;
+            if (btnOpen) btnOpen.disabled = true;
+
+            try {
+                const response = await fetch(SERVO_URL, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(shouldClose)
+                });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+                if (shouldClose) {
+                    if (statusText) statusText.innerHTML = 'Trạng thái: <span class="text-rose-400 font-bold">ĐÃ ĐÓNG (true)</span>';
+                    if (iconBox) iconBox.className = 'w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 transition-colors duration-300 shrink-0';
+                    addLog('Đã gửi lệnh ĐÓNG gác chắn (PUT: true).', 'alert');
+                } else {
+                    if (statusText) statusText.innerHTML = 'Trạng thái: <span class="text-emerald-400 font-bold">ĐÃ MỞ (false)</span>';
+                    if (iconBox) iconBox.className = 'w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 transition-colors duration-300 shrink-0';
+                    addLog('Đã gửi lệnh MỞ gác chắn (PUT: false).', 'safe');
+                }
+            } catch (error) {
+                console.error('Servo PUT error:', error);
+                if (statusText) statusText.innerHTML = 'Trạng thái: <span class="text-rose-400">Lỗi gửi lệnh!</span>';
+                addLog(`Lỗi gửi lệnh ${actionLabel} gác chắn: ${error.message}`, 'alert');
+            } finally {
+                if (btnClose) btnClose.disabled = false;
+                if (btnOpen) btnOpen.disabled = false;
+            }
+        }
+
         function addLog(message, type = 'info') {
             const container = document.getElementById('activity-log');
             if (!container) return;
